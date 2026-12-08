@@ -244,7 +244,7 @@ function renderCafe(id) {
 /* ---------- Spiele (im Stil von Wordwall) ---------- */
 const GAMEDEF = [
   ['rad','Glücksrad','Zufällige Interviewfrage','var(--terra)','↻'],
-  ['box','Box öffnen','12 Sprechkarten','var(--navy)','?'],
+  ['box','Box öffnen','12 Überraschungskarten','var(--navy)','?'],
   ['quiz','Quiz','5 Fragen mit Zeit','var(--blue)','!'],
   ['match','Zuordnen','Wort und Erklärung','#7a4fc4','≡'],
   ['puzzle','Satzpuzzle','Wörter ordnen','#18864b','Aa']
@@ -281,12 +281,13 @@ function gameRad(st, n) {
   st.querySelector('#rreset').onclick = () => gameRad(st, n);
 }
 
+const boxType = t => /^Würden|^Wären/.test(t) ? 'Entweder – oder' : /^(Spielen Sie|Prüfungstraining)/.test(t) ? 'Rollenspiel' : /^Tabu:/.test(t) ? 'Tabu – Ihr Partner rät das Wort' : /^Erzählen/.test(t) ? 'Erzählen' : /^Überzeugen/.test(t) ? 'Überzeugen' : /^(Stellen Sie sich vor|Wenn Sie zaubern)/.test(t) ? 'Fantasie' : 'Sprechkarte';
 function gameBox(st, n) {
-  const items = shuffle(speakItems(n));
-  st.innerHTML = '<p class="note">Wer ist dran? Tippen Sie auf eine Box und beantworten Sie die Frage. Danach ist Ihr Partner dran.</p><div class="boxes">' + items.map((_, i) => '<button class="box" type="button" data-b="' + i + '">' + (i + 1) + '</button>').join('') + '</div><div id="bres"></div><div class="row stretch" style="margin-top:12px"><button class="btn soft" type="button" id="breset">Neu mischen</button></div>';
+  const items = shuffle(window.BOXEN && window.BOXEN[n] ? window.BOXEN[n] : speakItems(n));
+  st.innerHTML = '<p class="note">12 Überraschungskarten: Entweder – oder, Rollenspiel, Tabu, Erzählen und mehr. Tippen Sie auf eine Box und lösen Sie die Aufgabe. Danach ist Ihr Partner dran.</p><div class="boxes">' + items.map((_, i) => '<button class="box" type="button" data-b="' + i + '">' + (i + 1) + '</button>').join('') + '</div><div id="bres"></div><div class="row stretch" style="margin-top:12px"><button class="btn soft" type="button" id="breset">Neu mischen</button></div>';
   st.querySelectorAll('.box').forEach(b => b.onclick = () => {
     const i = +b.dataset.b; b.classList.add('open'); b.textContent = '✓';
-    st.querySelector('#bres').innerHTML = '<div class="result"><div class="who">Box ' + (i + 1) + '</div><div class="iq" id="bq"></div><div class="row" style="margin-top:10px">' + timerBtn(90, 'Timer starten') + sayBtn('id="bsay"') + '</div></div>';
+    st.querySelector('#bres').innerHTML = '<div class="result"><div class="who">Box ' + (i + 1) + ' · ' + boxType(items[i]) + '</div><div class="iq" id="bq"></div><div class="row" style="margin-top:10px">' + timerBtn(90, 'Timer starten') + sayBtn('id="bsay"') + '</div></div>';
     st.querySelector('#bq').textContent = items[i]; bindTimers(st); syncTTS(); st.querySelector('#bsay').onclick = e => speak(items[i], e.currentTarget);
     st.querySelector('#bres').scrollIntoView({behavior: 'smooth', block: 'nearest'});
   });

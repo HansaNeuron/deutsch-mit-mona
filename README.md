@@ -11,7 +11,7 @@ A free, static learning website for **Deutsch für den Beruf (B1/B2)** with the 
   - **Rollenspiel** – role cards for person A and B, 5-minute timer, self-check list
   - **Spiele** (Wordwall-style)
     - *Glücksrad* – spin for a random interview question or speaking prompt
-    - *Box öffnen* – 12 mystery boxes with speaking cards
+    - *Box öffnen* – 12 mystery boxes with their own playful speaking cards (would-you-rather, role-play, Tabu, 30-second stories) – no overlap with Glücksrad
     - *Quiz* – 5 timed grammar/vocabulary questions
     - *Zuordnen* – match words to explanations
     - *Satzpuzzle* – put the words of a sentence in order
