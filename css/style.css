@@ -195,3 +195,12 @@ footer a{color:inherit}
 .legal .todo{background:color-mix(in srgb,var(--gold) 30%,var(--bg));padding:2px 6px;border-radius:6px}
 
 .code{font:700 19px/1.5 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.02em;word-spacing:.1em;padding:14px;border-radius:12px;background:var(--bg);border:2px dashed var(--terra);overflow-wrap:anywhere;user-select:all;-webkit-user-select:all}
+.voicehelp{margin-top:6px;border-top:1px solid var(--line);padding-top:10px}.voicehelp summary{cursor:pointer;font-weight:700;color:var(--blue);min-height:44px;display:flex;align-items:center}
+
+/* Hansa Neuron credit (wie auf der URS-Website) */
+.hn-credit{margin-top:18px;padding-top:18px;border-top:1px solid var(--line);display:flex;justify-content:center}
+.hn-credit a{display:inline-flex;align-items:center;gap:8px;min-height:44px;font-size:13px;color:var(--muted);text-decoration:none;padding:6px 12px;border-radius:8px;transition:color .2s,background .2s}
+.hn-credit img{width:26px;height:auto;opacity:.9}
+.hn-credit b{color:#4f7d72;font-weight:700;letter-spacing:.01em}
+.hn-credit a:hover{background:rgba(107,154,143,.12);color:var(--ink)}
+@media (prefers-color-scheme:dark){.hn-credit b{color:#6B9A8F}}

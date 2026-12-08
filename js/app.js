@@ -35,13 +35,51 @@ function markDone(n, key) {
   return true;
 }
 
-/* ---------- Vorlesen (nur lokale deutsche Stimmen) ---------- */
-let voice = null;
+/* ---------- Vorlesen (nur lokale deutsche Stimmen) ----------
+   Bevorzugt natürliche Frauenstimmen (Premium/Enhanced/Neural), meidet Spaß- und Männerstimmen. */
+let voice = null, voiceList = [];
+const VKEY = 'mona-voice';
+const FEMALE = /\b(anna|helena|petra|marlene|vicki|katja|hedda|amala|seraphina|louisa|elke|klara|tanja|ingrid|gisela|conchita|sabine|julia|lena|marie)\b/i;
+const MALE = /\b(markus|yannick|stefan|viktor|martin|hans|conrad|killian|florian|bernd|jonas|ralf|klaus|daniel|thomas)\b/i;
+const NOVELTY = /\b(eddy|flo|reed|rocko|sandy|shelley|grandma|grandpa|großmutter|großvater|oma|opa|bahh|bells|boing|bubbles|cellos|wobble|zarvox|jester|organ|superstar|trinoids|whisper|albert|fred|junior|ralph|kathy|bad news|good news)\b/i;
+function voiceScore(v) {
+  let s = 0; const n = v.name || '';
+  if (/premium/i.test(n)) s += 40; else if (/enhanced|erweitert|verbessert/i.test(n)) s += 30;
+  if (/neural|natural|natürlich/i.test(n)) s += 20;
+  if (FEMALE.test(n)) s += 25;
+  if (MALE.test(n)) s -= 30;
+  if (NOVELTY.test(n)) s -= 60;
+  if (/^de[-_]de/i.test(v.lang)) s += 6;
+  if (v.default) s += 2;
+  return s;
+}
 function pickVoice() {
   if (!('speechSynthesis' in window)) return;
-  const v = speechSynthesis.getVoices().filter(x => /^de(-|_|$)/i.test(x.lang) && x.localService);
-  voice = v.find(x => /de-DE/i.test(x.lang)) || v[0] || null;
-  syncTTS();
+  voiceList = speechSynthesis.getVoices().filter(x => /^de(-|_|$)/i.test(x.lang) && x.localService).sort((a, b) => voiceScore(b) - voiceScore(a));
+  if (voiceList.some(x => !NOVELTY.test(x.name))) voiceList = voiceList.filter(x => !NOVELTY.test(x.name));
+  let saved = null; try { saved = localStorage.getItem(VKEY); } catch (e) {}
+  voice = voiceList.find(x => x.name === saved) || voiceList[0] || null;
+  syncTTS(); fillVoiceSelect();
+}
+const voiceLabel = v => v.name.replace(/^Microsoft\s+/i, '').replace(/\s*-\s*(German|Deutsch).*$/i, '').replace(/\s*\((German|Deutsch).*$/i, '').trim() + (/^de[-_](at|ch)/i.test(v.lang) ? ' (' + v.lang.slice(3).toUpperCase() + ')' : '');
+function fillVoiceSelect() {
+  const sel = document.getElementById('voiceSel'); if (!sel) return;
+  sel.innerHTML = voiceList.map((v, i) => '<option value="' + i + '"' + (v === voice ? ' selected' : '') + '>' + esc(voiceLabel(v)) + '</option>').join('');
+}
+function voiceHelp() {
+  const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const android = /Android/i.test(navigator.userAgent), mac = !ios && /Mac/.test(navigator.platform || navigator.userAgent), win = /Win/.test(navigator.platform || navigator.userAgent);
+  const tip = ios ? 'iPhone/iPad: Einstellungen → Bedienungshilfen → Gesprochene Inhalte → Stimmen → Deutsch → „Anna (Premium)“ oder „Helena (Premium)“ laden. Danach diese Seite neu öffnen.'
+    : android ? 'Android: Einstellungen → System → Sprachen → Sprachausgabe (Text-in-Sprache) → Google-Sprachausgabe → Deutsch → hochwertige Stimme herunterladen.'
+    : mac ? 'Mac: Systemeinstellungen → Bedienungshilfen → Gesprochene Inhalte → Systemstimme → Stimmen verwalten → Deutsch → „Anna (Premium)“ laden.'
+    : win ? 'Windows: Einstellungen → Zeit und Sprache → Sprache und Region → Deutsch → Sprachpaket mit Sprachausgabe installieren (z. B. Katja oder Hedda).'
+    : 'Installieren Sie in den Einstellungen Ihres Geräts eine deutsche Stimme in hoher Qualität.';
+  return '<details class="voicehelp tts"><summary>Stimme wählen oder verbessern</summary><div class="row" style="margin:10px 0"><label class="note" for="voiceSel">Stimme</label><select id="voiceSel"></select><button class="btn soft" type="button" id="voiceTest">Probe hören</button></div><p class="note">' + esc(tip) + '</p></details>';
+}
+function bindVoiceHelp() {
+  const sel = document.getElementById('voiceSel'); if (!sel) return; fillVoiceSelect();
+  sel.onchange = () => { voice = voiceList[+sel.value] || voice; try { localStorage.setItem(VKEY, voice.name); } catch (e) {} };
+  document.getElementById('voiceTest').onclick = e => speak('Hallo, ich bin Mona. So klinge ich mit dieser Stimme.', e.currentTarget);
 }
 if ('speechSynthesis' in window) { pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }
 let speakingBtn = null;
@@ -125,8 +163,9 @@ function tabLesen(c) {
     return '<div class="q"><div class="qt">' + (i + 1) + '. ' + esc(f.q) + '</div>' + body + '<div class="fb" id="fb' + i + '"></div></div>';
   }).join('');
   $('#tabbody').innerHTML = coach('read', 'Lesen Sie den Text und beantworten Sie die vier Fragen. Bei Fragen 1–3 zählt der <strong>erste Klick</strong>. Ihr bestes Ergebnis: <strong>' + chp(c.n).lesen + ' von 4</strong>.') +
-    '<div class="panel reading"><div class="row" style="justify-content:space-between;margin-bottom:8px"><h3>' + esc(c.text.titel) + '</h3>' + sayBtn('id="say"') + '</div>' + c.text.absaetze.map(p => '<p>' + esc(p) + '</p>').join('') + '</div>' +
+    '<div class="panel reading"><div class="row" style="justify-content:space-between;margin-bottom:8px"><h3>' + esc(c.text.titel) + '</h3>' + sayBtn('id="say"') + '</div>' + c.text.absaetze.map(p => '<p>' + esc(p) + '</p>').join('') + voiceHelp() + '</div>' +
     '<div class="panel"><h3>Fragen zum Text</h3>' + qs + '<div id="lesenResult"></div></div>';
+  bindVoiceHelp();
   $('#say').onclick = e => speak(c.text.titel + '. ' + c.text.absaetze.join(' '), e.currentTarget);
   $$('.opt[data-q]').forEach(b => b.onclick = () => {
     const i = +b.dataset.q; if (st.res[i] !== undefined) return;
