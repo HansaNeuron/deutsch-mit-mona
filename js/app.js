@@ -24,7 +24,7 @@ function addXP(n) { if (n > 0) { P.xp += n; save(); } }
 let toastT;
 function toast(img, title, text) {
   const el = $('#toast');
-  el.innerHTML = '<img src="img/mona-' + img + '.webp" alt=""><div><b></b><span></span></div>';
+  el.innerHTML = '<img src="img/mona-' + img + '.webp?v=2" alt=""><div><b></b><span></span></div>';
   el.querySelector('b').textContent = title; el.querySelector('span').textContent = text || '';
   el.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => { el.hidden = true; }, 3000);
 }
@@ -116,7 +116,7 @@ function bindTimers(root) { root.querySelectorAll('.timer').forEach(b => b.oncli
 /* ---------- Startseite ---------- */
 function renderStart() {
   const lv = level(), next = C.chapters.find(c => !isDone(c.n)) || C.chapters[0], first = !P.xp;
-  const ladder = LEVELS.map((l, i) => '<li class="' + (i < lv ? 'done' : i === lv ? 'now' : '') + '">' + (i === lv ? '<img src="img/mona-face.webp" alt="">' : '') + esc(l[1]) + '<small>' + (l[0] ? 'ab ' + l[0] + ' Kap.' : 'Start') + '</small></li>').join('');
+  const ladder = LEVELS.map((l, i) => '<li class="' + (i < lv ? 'done' : i === lv ? 'now' : '') + '">' + (i === lv ? '<img src="img/mona-face.webp?v=2" alt="">' : '') + esc(l[1]) + '<small>' + (l[0] ? 'ab ' + l[0] + ' Kap.' : 'Start') + '</small></li>').join('');
   const items = [];
   C.chapters.forEach(c => {
     const s = P.ch[c.n] || {};
@@ -124,13 +124,13 @@ function renderStart() {
     C.cafes.filter(f => f.nach === c.n).forEach(f => items.push('<a class="card cafe" href="#cafe-' + f.id + '"><span class="num">' + f.id.toUpperCase() + '</span><h3>Café Talk: ' + esc(f.title) + '</h3><p>Lockere Gesprächsrunde zu zweit oder in der Gruppe</p><div class="dots"><span class="dot ' + (P.cafe[f.id] ? 'on' : '') + '">' + (P.cafe[f.id] ? 'Geschafft' : 'Offen') + '</span></div></a>'));
   });
   $('#app').innerHTML =
-    '<section class="hero"><div class="wrap"><div class="hero-mona"><img src="img/mona-welcome.webp" alt="Mona, Ihre Lernbegleiterin, begrüßt Sie" width="300" height="520"></div>' +
+    '<section class="hero"><div class="wrap"><div class="hero-mona"><img src="img/mona-welcome.webp?v=2" alt="Mona, Ihre Lernbegleiterin, begrüßt Sie" width="300" height="520"></div>' +
     '<div class="hero-copy"><div class="bubble">' + (first ? '<strong>Hallo, ich bin Mona!</strong> Ich begleite Sie durch 18 Kapitel Deutsch für den Beruf: lesen, sprechen, spielen.' : '<strong>Schön, dass Sie wieder da sind!</strong> Sie sind jetzt ' + esc(LEVELS[lv][1]) + '. Weiter geht es mit Kapitel ' + next.n + '.') + '</div>' +
     '<h1>Deutsch für den Beruf B1/B2</h1><p class="lead">Jede geschaffte Mission bringt Sie auf der Karriereleiter eine Stufe höher.</p>' +
     '<div class="row stretch"><a class="btn" href="#kapitel-' + next.n + '">' + (first ? 'Los geht’s: Kapitel 1' : 'Weiter: Kapitel ' + next.n) + '</a><a class="btn navy" href="#spiele" style="background:#ffffff22">Zu den Spielen</a></div>' +
     '<ol class="ladder" aria-label="Karriereleiter: ' + doneCount() + ' von 18 Kapiteln geschafft">' + ladder + '</ol></div></div></section>' +
     '<section class="sec"><div class="wrap"><h2>Ihre Missionen</h2><p class="sub">18 Kapitel und 6 Café Talks. Ein Kapitel ist geschafft, wenn Lesen (mind. 3 von 4), Interview und Rollenspiel grün sind.</p><div class="grid">' + items.join('') + '</div></div></section>' +
-    '<section class="sec" style="padding-top:0"><div class="wrap"><div class="cert"><img class="frame" src="img/scene-cert.webp" alt="Mona überreicht ein Zertifikat" loading="lazy"><div><h2>Abzeichen</h2><p class="sub">Für jedes geschaffte Kapitel gibt es ein Abzeichen. Am Ende wartet die Prüfung in Kapitel 18.</p></div></div>' +
+    '<section class="sec" style="padding-top:0"><div class="wrap"><div class="cert"><img class="frame" src="img/scene-cert.webp?v=2" alt="Mona überreicht ein Zertifikat" loading="lazy"><div><h2>Abzeichen</h2><p class="sub">Für jedes geschaffte Kapitel gibt es ein Abzeichen. Am Ende wartet die Prüfung in Kapitel 18.</p></div></div>' +
     '<div class="badges">' + C.chapters.map(c => '<div class="badge ' + (isDone(c.n) ? 'on' : '') + '"><div class="medal">' + c.n + '</div>' + esc(c.badge) + '</div>').join('') + '</div>' +
     '<div class="panel" style="margin-top:22px"><h3>Anderes Handy oder anderer Browser?</h3><p style="margin:0 0 12px">Ihr Fortschritt ist nur auf diesem Gerät gespeichert. Mit einem Sicherungscode nehmen Sie ihn mit.</p><div class="row stretch"><a class="btn navy" href="#sichern">Fortschritt sichern oder laden</a></div></div></div></section>';
 }
@@ -138,8 +138,8 @@ function renderStart() {
 /* ---------- Kapitel ---------- */
 const TABS = [['lesen','Lesen'],['interview','Interview'],['rolle','Rollen\u00adspiel'],['spiele','Spiele']];
 const view = {ch:null, tab:'lesen'};
-const coach = (img, html) => '<div class="coach"><img src="img/mona-' + img + '.webp" alt=""><div class="say">' + html + '</div></div>';
-const coachScene = (img, alt, html) => '<div class="coach"><img class="sc frame" src="img/scene-' + img + '.webp" alt="' + alt + '"><div class="say">' + html + '</div></div>';
+const coach = (img, html) => '<div class="coach"><img src="img/mona-' + img + '.webp?v=2" alt=""><div class="say">' + html + '</div></div>';
+const coachScene = (img, alt, html) => '<div class="coach"><img class="sc frame" src="img/scene-' + img + '.webp?v=2" alt="' + alt + '"><div class="say">' + html + '</div></div>';
 
 function renderChapter(n) {
   const c = C.chapters.find(x => x.n === n); if (!c) return renderStart();
