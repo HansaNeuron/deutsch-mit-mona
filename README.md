@@ -51,7 +51,7 @@ A free, static learning website for **Deutsch für den Beruf (B1/B2)** with the 
 - `js/content.js` – chapters: reading texts, questions, interview questions, role plays, Café Talks
 - `js/games.js` – games per chapter: `quiz` (index `a` = correct option, options are shuffled automatically), `paare`, `saetze`, `impulse`, plus `BOXEN` (12 speaking cards per chapter for Box öffnen)
 - `js/training.js` – `nvv` (level, noun, correct verb, wrong verbs, meaning, example), `ws` (topics with `b1`/`b2` word lists: article, word, plural, definition), `pruefung` (B1/B2 exam overview, tips and tasks)
-- After changing any file, raise `VERSION` in `sw.js` (e.g. `mona-v2`) so phones load the new version.
+- After changing any file, raise `VERSION` in `sw.js`. Pages, scripts and styles are always loaded fresh from the network first (the cache is only used offline), and the page reloads itself once when a new version takes over, so old and new files are never mixed.
 
 ## Test locally
 
