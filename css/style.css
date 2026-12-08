@@ -204,3 +204,57 @@ footer a{color:inherit}
 .hn-credit b{color:#4f7d72;font-weight:700;letter-spacing:.01em}
 .hn-credit a:hover{background:rgba(107,154,143,.12);color:var(--ink)}
 @media (prefers-color-scheme:dark){.hn-credit b{color:#6B9A8F}}
+
+/* Training und Prüfung */
+@media(max-width:420px){.top .wrap{gap:2px}.navlink{padding:8px 7px;font-size:15px}}
+.lbl{font-weight:700}
+.seg{display:inline-flex;gap:4px;padding:4px;border-radius:999px;background:var(--bg);border:1px solid var(--line);align-self:flex-start}
+.seg button{min-height:40px;min-width:56px;padding:6px 14px;border:0;border-radius:999px;background:transparent;color:var(--ink);font-weight:700}
+.seg button[aria-pressed=true]{background:var(--navy);color:#fff}
+.gpick:has(.gtile:nth-child(4):last-child){grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(min-width:700px){.gpick:has(.gtile:nth-child(4):last-child){grid-template-columns:repeat(4,minmax(0,1fr))}}
+.doc{background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:14px 16px;max-width:72ch}
+.doc p{margin:0 0 10px}.doc p:last-child{margin:0}
+.doc.ad{display:flex;gap:12px;align-items:flex-start;margin-bottom:10px;max-width:none}
+.lvl{flex:none;display:inline-grid;place-items:center;min-width:34px;height:28px;padding:0 6px;border-radius:8px;background:var(--navy);color:#fff;font:800 14px Nunito,sans-serif}
+.tlist{display:grid;gap:2px}
+.trow{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-top:1px solid var(--line)}
+.trow:first-child{border-top:0}
+.flash{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;width:100%;min-height:200px;margin:10px 0 12px;padding:22px 18px;border-radius:20px;border:2px solid var(--line);background:var(--bg);color:var(--ink);text-align:center;font:800 21px/1.3 Nunito,sans-serif}
+.flash.back{border-color:var(--blue);background:color-mix(in srgb,var(--blue) 8%,var(--bg))}
+.flash .ff{display:flex;flex-direction:column;gap:8px}
+.flash small{display:block;font:400 16px/1.4 "Nunito Sans",sans-serif;color:var(--muted)}
+.flash .fhint{font:400 13px "Nunito Sans",sans-serif;color:var(--muted)}
+.artbtns{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.artbtn{min-height:64px;border-radius:16px;border:0;background:var(--c);color:#fff;font:900 22px Nunito,sans-serif;box-shadow:inset 0 -5px 0 #0003}
+.artbtn.right{outline:4px solid var(--ok);outline-offset:2px}
+.artbtn.wrong{opacity:.45}
+.aufbau{display:grid;gap:0}
+.arow{display:grid;gap:4px;padding:10px 0;border-top:1px solid var(--line)}
+.arow:first-child{border-top:0}
+.arow>div{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.arow p{margin:0;color:var(--muted);font-size:15px}
+@media(min-width:700px){.arow{grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:16px}}
+.tips{margin:6px 0 0;padding-left:20px}.tips li{margin:4px 0}
+.opts.rf{grid-template-columns:repeat(2,minmax(0,1fr))}
+.field{display:grid;gap:4px;margin-bottom:12px}
+.field span{font-weight:700;font-size:15px}
+.field input{min-height:48px;padding:10px 12px;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:var(--ink);font-size:16px;width:100%}
+.sol{color:var(--ok);font-size:14px}
+.gaptext{line-height:2.1}
+select.gap{min-height:38px;padding:4px 8px;margin:2px 0;border-radius:10px;font-size:15px;max-width:100%}
+select.gap.ok{border-color:var(--ok)}select.gap.no{border-color:var(--bad)}
+.qn{display:inline-grid;place-items:center;min-width:30px;height:26px;padding:0 6px;margin-right:4px;border-radius:7px;background:var(--navy);color:#fff;font:800 14px Nunito,sans-serif;vertical-align:1px}
+.opt b{display:inline-block;min-width:18px;color:var(--muted)}
+.subhead{margin:20px 0 10px;font-size:19px}.subhead .note{font-weight:400;margin-left:6px}
+.instr{border-left:5px solid var(--terra)}.instr p{margin:0;font-style:italic}
+.q.ex{opacity:.8}.q.ex .qt{font-style:italic}
+.wbox{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 14px}
+@media(min-width:600px){.wbox{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.wbox span{font-weight:700;letter-spacing:.02em}.wbox b{color:var(--terra);margin-right:6px}
+.themen{display:grid;gap:10px}
+.thema{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border:2px solid var(--line);border-radius:14px;background:var(--bg)}
+.thema:has(input:checked){border-color:var(--terra)}
+.thema input{width:22px;height:22px;margin-top:2px;flex:none}
+.thema b{display:block;margin-bottom:4px}
+.field textarea{min-height:80px}

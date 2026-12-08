@@ -16,6 +16,10 @@ A free, static learning website for **Deutsch für den Beruf (B1/B2)** with the 
     - *Zuordnen* – match words to explanations
     - *Satzpuzzle* – put the words of a sentence in order
 - **Spiele** page: pick any chapter and game, good for projecting in class
+- **Training** (`#training`), independent of the chapters:
+  - *Nomen-Verb-Verbindungen* (`#nvv`) – 60 collocations (30 B1, 30 B2): "Welches Verb?" quiz with meaning and example, matching, flashcards, list
+  - *Wortschatz* (`#wortschatz`) – 10 work topics × 10 words for B1 and B2 (200 words) with article, plural and German definition: flashcards, der/die/das trainer, meaning quiz, word list
+  - *Prüfungstraining DTB B1* (`#pruefung-b1`, 13 parts, items 1–52) and *DTB B2* (`#pruefung-b2`, 14 parts, items 1–58): every part in the official order and format of the telc model tests (Lesen Teil 1–4 → Lesen und Schreiben → Hören Teil 1–4 → Hören und Schreiben → Sprachbausteine → Schreiben → Sprechen), with the official item numbers. Listening texts can be played once, as in the exam (B1 Hören und Schreiben: twice), and unlock after answering; dialogues use two voices if the device has them. Writing tasks have a word counter, self-check and model answer (no automatic marking). All tasks are original practice material, not real exam items.
 - Points (XP), career ladder and badges, saved in the browser (`localStorage`)
 - **Backup code** (`#sichern`): learners move their progress to another phone or browser with a short code (copy, share or type it in). No server involved; importing keeps the better result from both devices.
 
@@ -45,7 +49,8 @@ A free, static learning website for **Deutsch für den Beruf (B1/B2)** with the 
 ## Editing content
 
 - `js/content.js` – chapters: reading texts, questions, interview questions, role plays, Café Talks
-- `js/games.js` – games per chapter: `quiz` (index `a` = correct option, options are shuffled automatically), `paare`, `saetze`, `impulse`
+- `js/games.js` – games per chapter: `quiz` (index `a` = correct option, options are shuffled automatically), `paare`, `saetze`, `impulse`, plus `BOXEN` (12 speaking cards per chapter for Box öffnen)
+- `js/training.js` – `nvv` (level, noun, correct verb, wrong verbs, meaning, example), `ws` (topics with `b1`/`b2` word lists: article, word, plural, definition), `pruefung` (B1/B2 exam overview, tips and tasks)
 - After changing any file, raise `VERSION` in `sw.js` (e.g. `mona-v2`) so phones load the new version.
 
 ## Test locally

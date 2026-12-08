@@ -1,8 +1,8 @@
 /* Offline-Cache. Nach Änderungen an Dateien die Versionsnummer erhöhen, damit Handys die neue Version laden. */
-const VERSION = 'mona-v10';
+const VERSION = 'mona-v13';
 const FILES = [
   './', 'index.html', 'impressum.html', 'datenschutz.html', 'manifest.webmanifest',
-  'css/style.css', 'js/content.js', 'js/games.js', 'js/app.js',
+  'css/style.css', 'js/content.js', 'js/games.js', 'js/training.js', 'js/app.js',
   'fonts/nunito-latin-800-normal.woff2', 'fonts/nunito-latin-900-normal.woff2',
   'fonts/nunito-sans-latin-400-normal.woff2', 'fonts/nunito-sans-latin-700-normal.woff2',
   'favicon.ico', 'img/favicon-32.png', 'img/apple-touch-icon.png', 'img/icon-192.png', 'img/hansaneuron-logo.png', 'img/icon-512.png', 'img/mona-face.webp', 'img/mona-welcome.webp', 'img/mona-clap.webp',

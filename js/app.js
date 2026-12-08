@@ -94,7 +94,7 @@ function speak(text, btn) {
 }
 function resetSpeak() { if (speakingBtn) { speakingBtn.textContent = speakingBtn.dataset.label || 'Vorlesen'; speakingBtn = null; } }
 const sayBtn = (attr) => '<button class="btn soft tts" type="button" ' + attr + '>Vorlesen</button>';
-function syncTTS() { $$('.tts').forEach(b => { b.hidden = !voice; }); }
+function syncTTS() { $$('.tts').forEach(b => { b.hidden = !voice; }); $$('.notts').forEach(b => { b.hidden = !!voice; }); }
 
 /* ---------- Timer ---------- */
 let timerI = null;
@@ -130,6 +130,11 @@ function renderStart() {
     '<div class="row stretch"><a class="btn" href="#kapitel-' + next.n + '">' + (first ? 'Los geht’s: Kapitel 1' : 'Weiter: Kapitel ' + next.n) + '</a><a class="btn navy" href="#spiele" style="background:#ffffff22">Zu den Spielen</a></div>' +
     '<ol class="ladder" aria-label="Karriereleiter: ' + doneCount() + ' von 18 Kapiteln geschafft">' + ladder + '</ol></div></div></section>' +
     '<section class="sec"><div class="wrap"><h2>Ihre Missionen</h2><p class="sub">18 Kapitel und 6 Café Talks. Ein Kapitel ist geschafft, wenn Lesen (mind. 3 von 4), Interview und Rollenspiel grün sind.</p><div class="grid">' + items.join('') + '</div></div></section>' +
+    '<section class="sec" style="padding-top:0"><div class="wrap"><h2>Training und Prüfung</h2><p class="sub">Nomen-Verb-Verbindungen, Wortschatz und Prüfungstraining für den Deutsch-Test für den Beruf B1 und B2.</p><div class="grid">' +
+    '<a class="card" href="#nvv"><span class="num">NV</span><h3>Nomen-Verb-Verbindungen</h3><p>eine Entscheidung treffen, einen Antrag stellen … – B1 und B2</p></a>' +
+    '<a class="card" href="#wortschatz"><span class="num">W</span><h3>Wortschatz-Training</h3><p>10 Berufsthemen, 200 Wörter mit Artikel und Plural</p></a>' +
+    '<a class="card cafe" href="#pruefung-b1"><span class="num">B1</span><h3>Prüfung DTB B1</h3><p>Alle Prüfungsteile zum Üben</p></a>' +
+    '<a class="card cafe" href="#pruefung-b2"><span class="num">B2</span><h3>Prüfung DTB B2</h3><p>Prüfungstraining auf B2-Niveau</p></a></div></div></section>' +
     '<section class="sec" style="padding-top:0"><div class="wrap"><div class="cert"><img class="frame" src="img/scene-cert.webp?v=2" alt="Mona überreicht ein Zertifikat" loading="lazy"><div><h2>Abzeichen</h2><p class="sub">Für jedes geschaffte Kapitel gibt es ein Abzeichen. Am Ende wartet die Prüfung in Kapitel 18.</p></div></div>' +
     '<div class="badges">' + C.chapters.map(c => '<div class="badge ' + (isDone(c.n) ? 'on' : '') + '"><div class="medal">' + c.n + '</div>' + esc(c.badge) + '</div>').join('') + '</div>' +
     '<div class="panel" style="margin-top:22px"><h3>Anderes Handy oder anderer Browser?</h3><p style="margin:0 0 12px">Ihr Fortschritt ist nur auf diesem Gerät gespeichert. Mit einem Sicherungscode nehmen Sie ihn mit.</p><div class="row stretch"><a class="btn navy" href="#sichern">Fortschritt sichern oder laden</a></div></div></div></section>';
@@ -380,11 +385,299 @@ function renderHub() {
   renderGames($('#hubGames'), n, view.game || 'rad');
 }
 
+/* ---------- Training: Nomen-Verb-Verbindungen, Wortschatz, Prüfung ---------- */
+const T = window.TRAINING;
+const tr = () => { P.tr = P.tr || {}; P.tr.nvv = P.tr.nvv || {B1:0, B2:0}; P.tr.ws = P.tr.ws || {}; if (P.tr.prv !== 2) { P.tr.pr = {b1:{}, b2:{}}; P.tr.prv = 2; } P.tr.pr = P.tr.pr || {b1:{}, b2:{}}; P.tr.pr.b1 = P.tr.pr.b1 || {}; P.tr.pr.b2 = P.tr.pr.b2 || {}; return P.tr; };
+const DKEY = 'mona-drafts-v1';
+const drafts = (() => { try { return JSON.parse(localStorage.getItem(DKEY)) || {}; } catch (e) { return {}; } })();
+const saveDraft = (k, v) => { drafts[k] = v; try { localStorage.setItem(DKEY, JSON.stringify(drafts)); } catch (e) {} };
+const band = (back, backLabel, title, sub, bg) => '<section class="band"' + (bg ? ' style="background:' + bg + '"' : '') + '><div class="wrap" style="padding-bottom:18px"><a class="back" href="' + back + '">← ' + backLabel + '</a><h1>' + title + '</h1>' + (sub ? '<p class="themen">' + sub + '</p>' : '') + '</div></section>';
+const seg = (name, opts, cur) => '<div class="seg" role="group" aria-label="' + name + '">' + opts.map(o => '<button type="button" data-seg="' + o[0] + '" aria-pressed="' + (o[0] === cur) + '">' + o[1] + '</button>').join('') + '</div>';
+const modePick = (defs, cur) => '<div class="gpick">' + defs.map(g => '<button class="gtile" type="button" data-mode="' + g[0] + '" aria-pressed="' + (g[0] === cur) + '"><span class="ico" style="background:' + g[3] + '">' + g[4] + '</span><b>' + g[1] + '</b><span>' + g[2] + '</span></button>').join('') + '</div>';
+const paras = lines => '<div class="doc">' + lines.map((l, i) => i === 0 ? '<p><b>' + esc(l) + '</b></p>' : '<p>' + esc(l) + '</p>').join('') + '</div>';
+const prDone = (lv, i) => { const v = tr().pr[lv][i]; return v === true || v >= 60; };
+
+function renderTraining() {
+  const t = tr(), b1 = T.pruefung.b1.module.length, b2 = T.pruefung.b2.module.length;
+  const d1 = T.pruefung.b1.module.filter((_, i) => prDone('b1', i)).length, d2 = T.pruefung.b2.module.filter((_, i) => prDone('b2', i)).length;
+  const wsDone = Object.keys(t.ws).length;
+  const card = (href, num, title, text, dots, cls) => '<a class="card' + (cls ? ' ' + cls : '') + '" href="' + href + '"><span class="num">' + num + '</span><h3>' + title + '</h3><p>' + text + '</p><div class="dots">' + dots + '</div></a>';
+  $('#app').innerHTML = band('#start', 'Alle Missionen', 'Training und Prüfung', 'Wortschatz festigen und gezielt auf den Deutsch-Test für den Beruf B1 und B2 vorbereiten.') +
+    '<section class="wrap">' + coach('point', 'Hier trainieren Sie unabhängig von den Kapiteln. Tipp: Jeden Tag 10 Minuten Nomen-Verb-Verbindungen oder Wortschatz – und vor der Prüfung die Prüfungsteile einmal komplett durchspielen.') +
+    '<div class="grid">' +
+    card('#nvv', 'NV', 'Nomen-Verb-Verbindungen', T.nvv.length + ' feste Verbindungen wie „eine Entscheidung treffen“ – B1 und B2', '<span class="dot ' + (t.nvv.B1 >= 8 ? 'on' : '') + '">B1: ' + t.nvv.B1 + '/10</span><span class="dot ' + (t.nvv.B2 >= 8 ? 'on' : '') + '">B2: ' + t.nvv.B2 + '/10</span>') +
+    card('#wortschatz', 'W', 'Wortschatz-Training', T.ws.length + ' Berufsthemen mit je 10 Wörtern für B1 und B2: Artikel, Bedeutung, Karteikarten', '<span class="dot ' + (wsDone ? 'on' : '') + '">' + wsDone + ' von ' + (T.ws.length * 2) + ' Sets geschafft</span>') +
+    card('#pruefung-b1', 'B1', 'Prüfung DTB B1', 'Alle Prüfungsteile zum Üben: Lesen, Hören, Schreiben, Sprachbausteine, Sprechen', '<span class="dot ' + (d1 === b1 ? 'on' : '') + '">' + d1 + ' von ' + b1 + ' Übungen</span>', 'cafe') +
+    card('#pruefung-b2', 'B2', 'Prüfung DTB B2', 'Prüfungstraining auf B2-Niveau mit Forumsbeitrag und Sprachmittlung', '<span class="dot ' + (d2 === b2 ? 'on' : '') + '">' + d2 + ' von ' + b2 + ' Übungen</span>', 'cafe') +
+    '</div></section>';
+}
+
+/* Generische Spiele */
+function quizRun(st, qs, opts) {
+  let i = 0, score = 0;
+  const ask = () => {
+    if (i >= qs.length) return end();
+    const q = qs[i], o = shuffle(q.o.map((t, k) => ({t, ok: k === 0})));
+    st.innerHTML = '<div class="row" style="justify-content:space-between"><span class="who">Frage ' + (i + 1) + ' von ' + qs.length + '</span><span class="who">Punkte: ' + score + '</span></div><div class="qbar"><i style="width:' + (i / qs.length * 100) + '%"></i></div><div class="iq" id="tq" style="margin-bottom:12px"></div><div class="opts">' + o.map((x, k) => '<button class="opt" type="button" data-k="' + k + '"></button>').join('') + '</div><div id="tfb"></div>';
+    st.querySelector('#tq').textContent = q.q;
+    st.querySelectorAll('[data-k]').forEach(b => { b.textContent = o[+b.dataset.k].t; b.onclick = () => {
+      if (st.querySelector('.opt.right')) return;
+      const k = +b.dataset.k, ok = o[k].ok; if (ok) score++;
+      st.querySelectorAll('[data-k]').forEach(x => { const kk = +x.dataset.k; if (o[kk].ok) x.classList.add('right'); else if (kk === k) x.classList.add('wrong'); });
+      st.querySelector('#tfb').innerHTML = '<div class="fb ' + (ok ? 'ok' : 'no') + '">' + (ok ? 'Richtig!' : 'Leider falsch.') + '</div>' + (q.info ? '<div class="out" id="tinfo"></div>' : '') + '<div class="row" style="margin-top:10px"><button class="btn" type="button" id="tnext">' + (i + 1 < qs.length ? 'Weiter' : 'Ergebnis') + '</button>' + (q.say ? sayBtn('id="tsay"') : '') + '</div>';
+      if (q.info) st.querySelector('#tinfo').textContent = q.info;
+      if (q.say) st.querySelector('#tsay').onclick = e => speak(q.say, e.currentTarget);
+      syncTTS(); st.querySelector('#tnext').onclick = () => { i++; ask(); }; st.querySelector('#tnext').focus();
+    }; });
+  };
+  const end = () => {
+    const best = opts.onEnd(score);
+    st.innerHTML = coach(score >= qs.length * .8 ? 'clap' : 'think', '<div class="score">' + score + ' von ' + qs.length + '</div>' + (score >= qs.length * .8 ? 'Sehr gut gemacht!' : 'Noch einmal? Mit jedem Versuch wird es leichter.') + (best !== undefined ? '<div class="note">Ihr Rekord: ' + best + ' von ' + qs.length + '</div>' : '') + '<div class="row" style="margin-top:10px"><button class="btn" type="button" id="tagain">Nochmal</button></div>');
+    st.querySelector('#tagain').onclick = opts.again;
+  };
+  ask();
+}
+function matchRun(st, pairs, again) {
+  const L = shuffle(pairs.map((p, i) => ({t: p[0], i}))), R = shuffle(pairs.map((p, i) => ({t: p[1], i})));
+  let sel = null, found = 0, errors = 0;
+  st.innerHTML = '<p class="note">Tippen Sie links eine Verbindung oder ein Wort, dann rechts die passende Bedeutung.</p><div class="match"><div class="mcol">' + L.map(x => '<button class="mitem" type="button" data-side="l" data-i="' + x.i + '">' + esc(x.t) + '</button>').join('') + '</div><div class="mcol">' + R.map(x => '<button class="mitem" type="button" data-side="r" data-i="' + x.i + '">' + esc(x.t) + '</button>').join('') + '</div></div><div id="mres"></div>';
+  st.querySelectorAll('.mitem').forEach(b => b.onclick = () => {
+    if (b.classList.contains('done')) return;
+    if (!sel || sel.dataset.side === b.dataset.side) { if (sel) sel.classList.remove('sel'); sel = b; b.classList.add('sel'); return; }
+    if (sel.dataset.i === b.dataset.i) {
+      sel.classList.remove('sel'); sel.classList.add('done'); b.classList.add('done'); sel = null;
+      if (++found === pairs.length) { addXP(5); st.querySelector('#mres').innerHTML = '<div class="result"><b>Alle Paare gefunden</b> mit ' + errors + ' Fehler' + (errors === 1 ? '' : 'n') + '. +5 XP<div class="row" style="margin-top:10px"><button class="btn" type="button" id="magain">Neue Runde</button></div></div>'; st.querySelector('#magain').onclick = again; }
+    } else { errors++; [sel, b].forEach(x => { x.classList.remove('shake'); void x.offsetWidth; x.classList.add('shake'); }); sel.classList.remove('sel'); sel = null; }
+  });
+}
+function flashRun(st, cards) {
+  let queue = shuffle(cards.map((_, i) => i)), known = 0, flipped = false;
+  const show = () => {
+    if (!queue.length) { st.innerHTML = coach('clap', '<b>Alle ' + cards.length + ' Karten gelernt!</b><div class="row" style="margin-top:10px"><button class="btn" type="button" id="fagain">Nochmal von vorn</button></div>'); st.querySelector('#fagain').onclick = () => flashRun(st, cards); return; }
+    const c = cards[queue[0]]; flipped = false;
+    st.innerHTML = '<div class="row" style="justify-content:space-between"><span class="who">Noch ' + queue.length + ' Karten</span><span class="who">Gewusst: ' + known + '</span></div><button class="flash" type="button" id="fc" aria-live="polite"><span class="ff"></span><span class="fhint">Tippen zum Umdrehen</span></button><div class="row stretch" id="fbtns" hidden><button class="btn soft" type="button" id="fno">Nochmal üben</button><button class="btn" type="button" id="fyes">Gewusst</button></div><div class="row" style="margin-top:8px">' + sayBtn('id="fsay"') + '</div>';
+    const fc = st.querySelector('#fc'); fc.querySelector('.ff').textContent = c.front;
+    fc.onclick = () => { flipped = !flipped; fc.classList.toggle('back', flipped); fc.querySelector('.ff').innerHTML = flipped ? c.back : esc(c.front); fc.querySelector('.fhint').textContent = flipped ? 'Tippen für die Vorderseite' : 'Tippen zum Umdrehen'; st.querySelector('#fbtns').hidden = false; };
+    st.querySelector('#fyes').onclick = () => { known++; queue.shift(); show(); };
+    st.querySelector('#fno').onclick = () => { const x = queue.shift(); queue.splice(Math.min(queue.length, 3), 0, x); show(); };
+    st.querySelector('#fsay').onclick = e => speak(c.say, e.currentTarget); syncTTS();
+  };
+  show();
+}
+
+/* Nomen-Verb-Verbindungen */
+const nvvFull = x => x[1].replace(/\s*\(.*\)$/, '') + ' ' + x[2];
+function renderNVV() {
+  const lv = view.nvvL || 'B1', mode = view.nvvM || 'quiz', list = T.nvv.filter(x => lv === 'Alle' || x[0] === lv);
+  $('#app').innerHTML = band('#training', 'Training', 'Nomen-Verb-Verbindungen', 'Feste Verbindungen aus Nomen und Verb: Im Beruf und in der Prüfung klingen sie besonders professionell.') +
+    '<section class="wrap">' + coach('think', 'Lernen Sie immer die ganze Verbindung: nicht nur „Entscheidung“, sondern „eine Entscheidung <b>treffen</b>“.') +
+    '<div class="panel"><div class="hubbar"><span class="lbl">Niveau</span>' + seg('Niveau', [['B1','B1'],['B2','B2'],['Alle','Alle']], lv) + '</div>' +
+    modePick([['quiz','Welches Verb?','10 Fragen','var(--terra)','?'],['match','Zuordnen','Verbindung und Bedeutung','#7a4fc4','≡'],['flash','Karteikarten','Lernen und wiederholen','var(--blue)','↺'],['list','Liste','Alle ' + list.length + ' auf einen Blick','#18864b','☰']], mode) +
+    '<div class="stage" id="stage"></div></div></section>';
+  $$('[data-seg]').forEach(b => b.onclick = () => { view.nvvL = b.dataset.seg; renderNVV(); });
+  $$('[data-mode]').forEach(b => b.onclick = () => { view.nvvM = b.dataset.mode; renderNVV(); });
+  const st = $('#stage');
+  if (mode === 'quiz') {
+    const qs = shuffle(list).slice(0, 10).map(x => ({q: x[1] + ' ___', o: [x[2]].concat(x[3]), info: nvvFull(x) + ' = ' + x[4] + '\nBeispiel: ' + x[5], say: x[5]}));
+    quizRun(st, qs, {again: renderNVV, onEnd: s => { if (lv === 'Alle') return undefined; const t = tr(); if (s > t.nvv[lv]) { addXP((s - t.nvv[lv]) * 2); t.nvv[lv] = s; save(); } if (s >= 8) toast('clap', 'Stark!', s + ' von 10 richtig'); return t.nvv[lv]; }});
+  } else if (mode === 'match') matchRun(st, shuffle(list).slice(0, 6).map(x => [nvvFull(x), x[4]]), renderNVV);
+  else if (mode === 'flash') flashRun(st, list.map(x => ({front: x[1] + ' …?', back: '<b>' + esc(nvvFull(x)) + '</b><small>= ' + esc(x[4]) + '</small><small><i>' + esc(x[5]) + '</i></small>', say: nvvFull(x) + '. ' + x[5]})));
+  else st.innerHTML = '<div class="tlist">' + list.map(x => '<div class="trow"><span class="lvl">' + x[0] + '</span><div><b>' + esc(x[1]) + ' ' + esc(x[2]) + '</b><div class="note">= ' + esc(x[4]) + ' · ' + esc(x[5]) + '</div></div></div>').join('') + '</div>';
+  syncTTS();
+}
+
+/* Wortschatz */
+const ART = {der:'var(--blue)', die:'var(--terra)', das:'#18864b'};
+function renderWS() {
+  const th = T.ws.find(w => w.id === view.wsT) || T.ws[0], lv = view.wsL || 'b1', mode = view.wsM || 'flash', words = th[lv], key = th.id + '-' + lv, t = tr();
+  $('#app').innerHTML = band('#training', 'Training', 'Wortschatz-Training', 'Wichtige Wörter für den Beruf mit Artikel, Plural und Erklärung auf Deutsch.') +
+    '<section class="wrap">' + coach('read', 'Lernen Sie jedes Nomen mit Artikel und Plural: <b>die</b> Bewerbung, die Bewerbungen. Ein Set ist geschafft, wenn Sie im Artikel- oder Bedeutungs-Quiz mindestens 8 von 10 schaffen.') +
+    '<div class="panel"><div class="hubbar"><label for="wssel">Thema</label><select id="wssel">' + T.ws.map(w => '<option value="' + w.id + '"' + (w.id === th.id ? ' selected' : '') + '>' + esc(w.t) + (t.ws[w.id + '-b1'] ? ' · B1 ✓' : '') + (t.ws[w.id + '-b2'] ? ' · B2 ✓' : '') + '</option>').join('') + '</select></div>' +
+    '<div class="hubbar"><span class="lbl">Niveau</span>' + seg('Niveau', [['b1','B1'],['b2','B2']], lv) + '</div>' +
+    modePick([['flash','Karteikarten','10 Wörter lernen','var(--blue)','↺'],['artikel','Artikel','der, die oder das?','var(--terra)','A'],['bedeutung','Bedeutung','Welches Wort passt?','#7a4fc4','?'],['list','Wortliste','Zum Nachlesen','#18864b','☰']], mode) +
+    '<div class="stage" id="stage"></div></div></section>';
+  $('#wssel').onchange = e => { view.wsT = e.target.value; renderWS(); };
+  $$('[data-seg]').forEach(b => b.onclick = () => { view.wsL = b.dataset.seg; renderWS(); });
+  $$('[data-mode]').forEach(b => b.onclick = () => { view.wsM = b.dataset.mode; renderWS(); });
+  const st = $('#stage');
+  const finish = s => { if (s >= 8 && !t.ws[key]) { t.ws[key] = true; addXP(10); save(); toast('clap', 'Set geschafft!', th.t + ' (' + lv.toUpperCase() + ') +10 XP'); } return undefined; };
+  const pl = w => w[2] === '–' ? 'kein Plural' : 'Plural: die ' + w[2];
+  if (mode === 'flash') flashRun(st, words.map(w => ({front: w[3], back: '<b><span style="color:' + ART[w[0]] + '">' + w[0] + '</span> ' + esc(w[1]) + '</b><small>' + esc(pl(w)) + '</small>', say: w[0] + ' ' + w[1]})));
+  else if (mode === 'artikel') artikelRun(st, shuffle(words), finish);
+  else if (mode === 'bedeutung') quizRun(st, shuffle(words).map(w => ({q: w[3], o: [w[0] + ' ' + w[1]].concat(shuffle(words.filter(x => x !== w)).slice(0, 3).map(x => x[0] + ' ' + x[1])), say: w[0] + ' ' + w[1]})), {again: renderWS, onEnd: finish});
+  else st.innerHTML = '<div class="tlist">' + words.map(w => '<div class="trow"><span class="lvl" style="background:' + ART[w[0]] + '">' + w[0] + '</span><div><b>' + esc(w[1]) + '</b> <span class="note">(' + esc(pl(w)) + ')</span><div class="note">' + esc(w[3]) + '</div></div></div>').join('') + '</div>';
+  syncTTS();
+}
+function artikelRun(st, words, finish) {
+  let i = 0, score = 0;
+  const ask = () => {
+    if (i >= words.length) { finish(score); st.innerHTML = coach(score >= 8 ? 'clap' : 'think', '<div class="score">' + score + ' von ' + words.length + '</div>' + (score >= 8 ? 'Super, die Artikel sitzen!' : 'Tipp: Wörter auf -ung, -heit, -keit, -ion sind immer „die“.') + '<div class="row" style="margin-top:10px"><button class="btn" type="button" id="aagain">Nochmal</button></div>'); st.querySelector('#aagain').onclick = () => artikelRun(st, shuffle(words), finish); return; }
+    const w = words[i];
+    st.innerHTML = '<div class="row" style="justify-content:space-between"><span class="who">Wort ' + (i + 1) + ' von ' + words.length + '</span><span class="who">Punkte: ' + score + '</span></div><div class="qbar"><i style="width:' + (i / words.length * 100) + '%"></i></div><div class="iq" style="text-align:center;margin:8px 0 16px">___ ' + esc(w[1]) + '</div><div class="artbtns">' + ['der','die','das'].map(a => '<button class="artbtn" type="button" data-a="' + a + '" style="--c:' + ART[a] + '">' + a + '</button>').join('') + '</div><div id="afb"></div>';
+    st.querySelectorAll('[data-a]').forEach(b => b.onclick = () => {
+      if (st.querySelector('.artbtn.right')) return; const ok = b.dataset.a === w[0]; if (ok) score++;
+      st.querySelectorAll('[data-a]').forEach(x => { if (x.dataset.a === w[0]) x.classList.add('right'); else if (x === b) x.classList.add('wrong'); });
+      st.querySelector('#afb').innerHTML = '<div class="fb ' + (ok ? 'ok' : 'no') + '">' + (ok ? 'Richtig: ' : 'Richtig ist: ') + esc(w[0] + ' ' + w[1]) + (w[2] !== '–' ? ', die ' + esc(w[2]) : '') + '</div>';
+      setTimeout(() => { i++; ask(); }, ok ? 900 : 1800);
+    });
+  };
+  ask();
+}
+
+/* Prüfungsvorbereitung (Reihenfolge und Aufgabenformate wie im Deutsch-Test für den Beruf) */
+const itemCount = m => m.typ === 'zuordnen' ? m.items.length : (m.typ === 'lesen' || m.typ === 'hoeren') ? m.bloecke.reduce((s, b) => s + b.fragen.length, 0) : m.typ === 'notiz' ? 1 + m.felder.length : m.typ === 'luecke' ? (m.luecken || m.antworten).length : m.typ === 'schreiben' ? (m.fragen || []).length + 1 : 0;
+const itemRange = m => { const c = itemCount(m); return !m.nr ? '' : c > 1 ? 'Aufgaben ' + m.nr + '–' + (m.nr + c - 1) : 'Aufgabe ' + m.nr; };
+const modTitle = m => m.sub + (m.teil ? ' ' + m.teil : '');
+function renderPruefung(lv) {
+  const E = T.pruefung[lv];
+  const grp = m => (m.sub === 'Sprachbausteine' || m.sub === 'Schreiben') ? 'Sprachbausteine und Schreiben' : m.sub === 'Sprechen' ? 'Sprechen (zu zweit)' : m.sub;
+  let last = '', cards = '';
+  E.module.forEach((m, i) => {
+    const g = grp(m);
+    if (g !== last) { const row = E.aufbau.find(r => r[0] === g); cards += (last ? '</div>' : '') + '<h3 class="subhead">' + esc(g) + (row ? ' <span class="note">' + esc(row[2]) + '</span>' : '') + '</h3><div class="grid">'; last = g; }
+    cards += '<a class="card" href="#pruefung-' + lv + '-' + (i + 1) + '"><span class="num">' + (i + 1) + '</span><h3>' + esc(modTitle(m)) + '</h3><p>' + esc(m.ziel) + (itemRange(m) ? ' · ' + itemRange(m) : '') + '</p><div class="dots"><span class="dot ' + (prDone(lv, i) ? 'on' : '') + '">' + (prDone(lv, i) ? 'Geschafft' : 'Offen') + '</span></div></a>';
+  });
+  cards += '</div>';
+  $('#app').innerHTML = band('#training', 'Training', 'Prüfungstraining ' + lv.toUpperCase(), esc(E.name), 'var(--terra)') +
+    '<section class="wrap">' + coachScene('cert', 'Mona mit einem Zertifikat', esc(E.info)) +
+    '<div class="panel"><h3>Ablauf der Prüfung</h3><div class="aufbau">' + E.aufbau.map(r => '<div class="arow"><div><b>' + esc(r[0]) + '</b><span class="note">' + esc(r[2]) + '</span></div><p>' + esc(r[1]) + '</p></div>').join('') + '</div>' +
+    '<p class="note" style="margin-top:10px">' + esc(E.regeln) + '</p><p class="note">Ablauf und Aufgabenformate nach dem telc-Modelltest. Verbindliche Informationen erhalten Sie bei telc und bei Ihrem Kursträger.</p></div>' +
+    '<div class="panel"><h3>Tipps von Mona</h3><ul class="tips">' + E.tipps.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul></div>' +
+    '<h2 style="margin:18px 0 4px">Übungen in Prüfungsreihenfolge</h2>' + cards +
+    '<p class="note" style="margin-top:16px">Alle Übungen sind eigene Aufgaben im Stil der Prüfung, keine Original-Prüfungsaufgaben.</p></section>';
+}
+function prSave(lv, i, pct) {
+  const t = tr(), was = prDone(lv, i), old = t.pr[lv][i];
+  if (pct === true) t.pr[lv][i] = true; else if (!(old === true || old >= pct)) t.pr[lv][i] = pct;
+  if (!was && prDone(lv, i)) { addXP(15); toast('clap', 'Übung geschafft!', '+15 XP'); }
+  save();
+}
+const ABC = 'abcdefghij';
+function qHTML(f, id, num) {
+  return '<div class="q" data-q="' + id + '"><div class="qt"><span class="qn">' + num + '</span> ' + esc(f.q) + '</div><div class="opts' + (f.o ? '' : ' rf') + '">' + (f.o ? f.o.map((o, k) => '<button class="opt" type="button" data-v="' + k + '"><b>' + ABC[k] + '</b> ' + esc(o) + '</button>').join('') : '<button class="opt" type="button" data-v="1">richtig</button><button class="opt" type="button" data-v="0">falsch</button>') + '</div><div class="fb"></div></div>';
+}
+function bindQ(qe, f, cb) {
+  const right = f.o ? f.a : (f.rf ? 1 : 0); let done = false;
+  qe.querySelectorAll('[data-v]').forEach(b => b.onclick = () => {
+    if (done) return; done = true; const ok = +b.dataset.v === right;
+    qe.querySelectorAll('[data-v]').forEach(x => { if (+x.dataset.v === right) x.classList.add('right'); else if (x === b) x.classList.add('wrong'); });
+    const fb = qe.querySelector('.fb'); fb.className = 'fb ' + (ok ? 'ok' : 'no'); fb.textContent = ok ? 'Richtig!' : 'Leider nicht.'; cb(ok);
+  });
+}
+/* Hörtexte: Dialogzeilen mit „A:“ / „B:“ werden mit zwei Stimmen (oder zwei Tonhöhen) gelesen */
+function speakParts(parts, btn) {
+  if (!voice) return;
+  const was = speakingBtn; speechSynthesis.cancel(); resetSpeak(); if (was === btn) return;
+  const lines = Array.isArray(parts) ? parts : [parts], v2 = voiceList.find(x => x !== voice);
+  speakingBtn = btn; btn.dataset.label = btn.textContent; btn.textContent = 'Stopp';
+  lines.forEach((l, k) => {
+    const isB = /^B:\s*/.test(l), u = new SpeechSynthesisUtterance(l.replace(/^[AB]:\s*/, ''));
+    u.voice = isB && v2 ? v2 : voice; u.lang = u.voice.lang; u.rate = 0.92; if (isB && !v2) u.pitch = 0.7;
+    if (k === lines.length - 1) u.onend = u.onerror = () => { if (speakingBtn === btn) resetSpeak(); };
+    speechSynthesis.speak(u);
+  });
+}
+const audioHTML = (id, max) => '<div class="row"><button class="btn tts" type="button" data-au="' + id + '">' + (max === 1 ? 'Anhören (einmal)' : 'Anhören (zweimal)') + '</button><button class="btn soft notts" type="button" data-tr="' + id + '">Transkript</button></div><div class="out" data-tro="' + id + '" hidden></div>';
+function bindAudio(root, id, parts, max) {
+  const b = root.querySelector('[data-au="' + id + '"]'), tb = root.querySelector('[data-tr="' + id + '"]'), out = root.querySelector('[data-tro="' + id + '"]');
+  const st = {plays: 0, open: false};
+  b.onclick = () => {
+    if (b.textContent === 'Stopp') return speakParts(parts, b);
+    if (!st.open && st.plays >= max) return;
+    if (!st.open) st.plays++;
+    b.textContent = st.open ? 'Nochmal anhören' : st.plays >= max ? 'Gehört' : 'Anhören (noch einmal)';
+    speakParts(parts, b);
+  };
+  tb.onclick = () => { out.hidden = !out.hidden; out.textContent = (Array.isArray(parts) ? parts : [parts]).join('\n'); };
+  return () => { st.open = true; if (b.textContent !== 'Stopp') b.textContent = 'Nochmal anhören'; else b.dataset.label = 'Nochmal anhören'; tb.classList.remove('notts'); tb.hidden = false; };
+}
+const resultBox = (s, n) => '<div class="result"><b>' + s + ' von ' + n + ' richtig</b> · ' + (s / n >= .6 ? 'Gut! Ab 60 % ist der Teil bestanden.' : 'Unter 60 %. Schauen Sie sich die Lösungen noch einmal genau an.') + '</div>';
+function renderModul(lv, n) {
+  const E = T.pruefung[lv], m = E.module[n - 1]; if (!m) return renderPruefung(lv);
+  const i = n - 1, total = E.module.length, dk = lv + '-' + i, maxPlays = m.plays || 1;
+  const nav = '<div class="row stretch" style="margin-top:16px">' + (n > 1 ? '<a class="btn soft" href="#pruefung-' + lv + '-' + (n - 1) + '">← ' + esc(modTitle(E.module[n - 2])) + '</a>' : '') + (n < total ? '<a class="btn navy" href="#pruefung-' + lv + '-' + (n + 1) + '">' + esc(modTitle(E.module[n])) + ' →</a>' : '<a class="btn navy" href="#pruefung-' + lv + '">Zur Übersicht</a>') + '</div>';
+  const voicePanel = '<div class="panel notts"><p class="fb no" style="margin:0">Auf diesem Gerät ist keine deutsche Stimme installiert. Lesen Sie die Hörtexte stattdessen (Transkript) oder installieren Sie eine deutsche Stimme in den Einstellungen Ihres Geräts, z. B. iPhone: Bedienungshilfen → Gesprochene Inhalte → Stimmen.</p></div><div class="panel tts"><p class="note" style="margin:0 0 4px">Die Texte liest eine Computerstimme Ihres Geräts vor – bei Gesprächen mit zwei Stimmen, wenn Ihr Gerät mehrere deutsche Stimmen hat. In der Prüfung hören Sie Aufnahmen mit echten Sprecherinnen und Sprechern. Wie in der Prüfung können Sie jeden Text nur ' + (maxPlays === 1 ? 'einmal' : 'zweimal') + ' hören; nach dem Lösen ist er wieder frei.</p>' + voiceHelp() + '</div>';
+  let num = m.nr || 0, body = '';
+  const nextNum = () => num++;
+  if (m.typ === 'lesen') body = m.bloecke.map((b, k) => '<div class="panel">' + (b.titel ? '<h3>' + esc(b.titel) + '</h3>' : '') + paras(b.text) + '<div style="margin-top:10px">' + b.fragen.map((f, j) => qHTML(f, k + '-' + j, nextNum())).join('') + '</div></div>').join('') + '<div id="res"></div>';
+  else if (m.typ === 'hoeren') body = voicePanel + m.bloecke.map((b, k) => '<div class="panel"><h3>' + esc(b.titel) + '</h3>' + audioHTML(k, maxPlays) + (b.beispiel ? '<div class="q ex"><div class="qt">' + esc(b.beispiel.q) + '</div><div class="opts">' + b.beispiel.o.map((o, j) => '<div class="opt' + (j === b.beispiel.a ? ' right' : '') + '"><b>' + ABC[j] + '</b> ' + esc(o) + '</div>').join('') + '</div></div>' : '') + b.fragen.map((f, j) => qHTML(f, k + '-' + j, nextNum())).join('') + '</div>').join('') + '<div id="res"></div>';
+  else if (m.typ === 'zuordnen') {
+    const opts = m.texte.map(t => t[0]).concat(m.x ? ['x'] : []), sel = k => '<select data-z="' + k + '" aria-label="Lösung für Aufgabe ' + (m.nr + k) + '"><option value="">– wählen –</option>' + opts.map(o => '<option value="' + o + '">' + o + '</option>').join('') + '</select>';
+    const texts = '<div class="panel"><h3>' + (m.audioItems ? 'Sätze' : 'Texte') + ' a–' + m.texte[m.texte.length - 1][0] + '</h3>' + m.texte.map(t => '<div class="doc ad"><span class="lvl">' + t[0] + '</span><p>' + esc(t[1]) + '</p></div>').join('') + '</div>';
+    const items = m.items.map((p, k) => '<div class="q"><div class="qt"><span class="qn">' + (m.nr + k) + '</span> ' + (m.audioItems ? 'Person ' + (k + 1) : esc(p)) + '</div>' + (m.audioItems ? audioHTML('i' + k, maxPlays) : '') + sel(k) + '<div class="fb"></div></div>').join('');
+    body = (m.audioItems ? voicePanel : '') + texts + (m.beispiel ? '<div class="panel"><h3>Beispiel</h3>' + audioHTML('bsp', 9) + '<p class="note">Lösung: ' + m.beispiel.k + '</p></div>' : '') + '<div class="panel"><h3>' + (m.audioItems ? 'Welcher Satz passt?' : 'Welcher Text passt?') + '</h3>' + items + '<div class="row stretch"><button class="btn" type="button" id="zcheck">Prüfen</button></div><div id="res"></div></div>';
+  }
+  else if (m.typ === 'notiz') body = voicePanel + '<div class="panel">' + audioHTML('n', maxPlays) + '<div class="q"><div class="qt"><span class="qn">' + m.nr + '</span> ' + esc(m.grund.q) + '</div><div class="opts">' + m.grund.o.map((o, k) => '<button class="opt" type="button" data-v="' + k + '"><b>' + ABC[k] + '</b> ' + esc(o) + '</button>').join('') + '</div><div class="fb"></div></div></div>' +
+    '<div class="panel"><h3>Telefonnotiz</h3>' + m.felder.map((f, k) => '<label class="field"><span><span class="qn">' + (m.nr + 1 + k) + '</span> ' + esc(f[0]) + '</span>' + (k === m.felder.length - 1 || /Informationen/.test(f[0]) ? '<textarea data-f="' + k + '" style="min-height:80px"></textarea>' : '<input type="text" data-f="' + k + '" autocomplete="off">') + '<small class="sol" hidden></small></label>').join('') + '<div class="row stretch"><button class="btn" type="button" id="ncheck">Mit Lösung vergleichen</button></div></div>';
+  else if (m.typ === 'luecke') {
+    const order = m.luecken ? m.luecken.map(g => shuffle(g[0].map((o, j) => [o, j]))) : null;
+    const txt = esc(m.text).replace(/\{(\d)\}/g, (_, d) => { const k = +d - 1; return '<select class="gap" data-g="' + k + '" aria-label="Lücke ' + (m.nr + k) + '"><option value="">' + (m.nr + k) + '</option>' + (m.box ? m.box.map((w, j) => '<option value="' + j + '">' + ABC[j] + '</option>') : order[k].map((x, pos) => '<option value="' + x[1] + '">' + ABC[pos] + ') ' + esc(x[0]) + '</option>')).join('') + '</select>'; });
+    body = (m.box ? '<div class="panel"><h3>Wörter a–' + ABC[m.box.length - 1] + '</h3><div class="wbox">' + m.box.map((w, j) => '<span><b>' + ABC[j] + '</b> ' + esc(w) + '</span>').join('') + '</div></div>' : '') + '<div class="panel"><div class="doc gaptext">' + txt.replace(/\n/g, '<br>') + '</div><div class="row stretch" style="margin-top:12px"><button class="btn" type="button" id="gcheck">Prüfen</button></div><div id="res"></div></div>';
+  }
+  else if (m.typ === 'schreiben') {
+    const fq = (m.fragen || []).map((f, k) => qHTML(f, k, nextNum())).join(''), wnum = num;
+    body = (m.text ? '<div class="panel">' + paras(m.text) + '</div>' : '') + (fq ? '<div class="panel"><h3>Aufgaben zum Text</h3>' + fq + '</div>' : '') +
+      (m.themen ? '<div class="panel"><h3><span class="qn">' + wnum + '</span> Wählen Sie ein Thema</h3><div class="themen">' + m.themen.map((t, k) => '<label class="thema"><input type="radio" name="thema" value="' + k + '"' + (k === (+drafts[dk + '-t'] || 0) ? ' checked' : '') + '><span><b>' + esc(t.titel) + '</b>' + esc(t.text) + '</span></label>').join('') + '</div></div>' : '') +
+      '<div class="panel"><h3>' + (m.themen ? 'Schreibaufgabe' : '<span class="qn">' + wnum + '</span> Schreibaufgabe') + '</h3><p>' + esc(m.aufgabe) + '</p><ul class="tips">' + m.punkte.map(p => '<li>' + esc(p) + '</li>').join('') + '</ul><details class="voicehelp"><summary>Redemittel anzeigen</summary><ul class="tips">' + m.redemittel.map(r => '<li>' + esc(r) + '</li>').join('') + '</ul></details>' +
+      '<textarea id="wtext" style="min-height:220px;margin-top:10px" placeholder="Schreiben Sie hier Ihren Text …"></textarea><div class="row" style="justify-content:space-between"><span class="note" id="wc"></span><span class="note">Ihr Text bleibt auf diesem Gerät gespeichert.</span></div></div>' +
+      '<div class="panel"><h3>Selbst prüfen</h3><div class="checks">' + m.check.map(c => '<label><input type="checkbox"> ' + esc(c) + '</label>').join('') + '</div><div class="row stretch" style="margin-top:10px"><button class="btn soft" type="button" id="muster">Musterlösung zeigen</button><button class="btn" type="button" id="wdone">Übung erledigt</button></div><div class="out" id="mout" hidden></div><p class="note">Die Website korrigiert Texte nicht automatisch. Vergleichen Sie mit der Musterlösung oder zeigen Sie Ihren Text Ihrer Lehrkraft.</p></div>';
+  }
+  else if (m.typ === 'sprechen') body = m.teile.map((t, k) => '<div class="panel"><h3>' + esc(t.titel) + '</h3><p class="note">' + esc(t.info) + '</p><div class="row"><button class="btn" type="button" data-draw="' + k + '">' + (t.ziehen > 1 ? 'Zwei Themen ziehen' : 'Karte ziehen') + '</button>' + timerBtn(t.zeit, 'Timer ' + fmt(t.zeit)) + '</div><div id="sc' + k + '"></div>' + (t.alle ? '<details class="voicehelp"><summary>Alle ' + t.karten.length + ' Themen ansehen</summary><ol class="tips">' + t.karten.map(c => '<li><b>' + esc(c[0]) + ':</b> ' + esc(c[1]) + '</li>').join('') + '</ol></details>' : '') + '<details class="voicehelp"><summary>Redemittel</summary><ul class="tips">' + t.redemittel.map(r => '<li>' + esc(r) + '</li>').join('') + '</ul></details></div>').join('') + '<div class="row stretch"><button class="btn" type="button" id="sdone">' + (prDone(lv, i) ? 'Erledigt ✓' : 'Alle Teile geübt') + '</button></div>';
+
+  $('#app').innerHTML = band('#pruefung-' + lv, 'Prüfungstraining ' + lv.toUpperCase(), esc(modTitle(m)), esc(m.ziel) + (itemRange(m) ? ' · ' + itemRange(m) : '') + ' · Übung ' + n + ' von ' + total, 'var(--terra)') + '<section class="wrap" style="padding-top:14px"><div class="panel instr"><p>' + esc(m.hinweis) + '</p></div>' + body + nav + '</section>';
+  const app = $('#app'), res = () => app.querySelector('#res');
+  if (m.typ === 'hoeren' || m.typ === 'notiz' || m.audioItems) bindVoiceHelp();
+  const finishQs = (all, onAll) => { let s = 0, c = 0; return ok => { c++; if (ok) s++; if (c === all) onAll(s); }; };
+  if (m.typ === 'lesen') { const all = itemCount(m), cb = finishQs(all, s => { res().innerHTML = resultBox(s, all); prSave(lv, i, Math.round(s / all * 100)); }); m.bloecke.forEach((b, k) => b.fragen.forEach((f, j) => bindQ(app.querySelector('[data-q="' + k + '-' + j + '"]'), f, cb))); }
+  if (m.typ === 'hoeren') {
+    const all = itemCount(m), cb = finishQs(all, s => { res().innerHTML = resultBox(s, all); prSave(lv, i, Math.round(s / all * 100)); });
+    m.bloecke.forEach((b, k) => { const unlock = bindAudio(app, k, b.audio, maxPlays); let left = b.fragen.length; b.fragen.forEach((f, j) => bindQ(app.querySelector('[data-q="' + k + '-' + j + '"]'), f, ok => { if (--left === 0) unlock(); cb(ok); })); });
+  }
+  if (m.typ === 'zuordnen') {
+    const unlocks = m.audioItems ? m.items.map((a, k) => bindAudio(app, 'i' + k, a, maxPlays)) : [];
+    if (m.beispiel) bindAudio(app, 'bsp', m.beispiel.audio, 9)();
+    $('#zcheck').onclick = () => {
+      let s = 0; app.querySelectorAll('[data-z]').forEach(sel => { const k = +sel.dataset.z, ok = sel.value === m.loesung[k]; if (ok) s++; const fb = sel.nextElementSibling; fb.className = 'fb ' + (ok ? 'ok' : 'no'); fb.textContent = ok ? 'Richtig!' : 'Richtig ist: ' + m.loesung[k]; });
+      unlocks.forEach(u => u()); res().innerHTML = resultBox(s, m.loesung.length); prSave(lv, i, Math.round(s / m.loesung.length * 100));
+    };
+  }
+  if (m.typ === 'notiz') {
+    const unlock = bindAudio(app, 'n', m.audio, maxPlays);
+    bindQ(app.querySelector('.q'), m.grund, () => {});
+    app.querySelectorAll('[data-f]').forEach(inp => { inp.value = drafts[dk + '-' + inp.dataset.f] || ''; inp.oninput = () => saveDraft(dk + '-' + inp.dataset.f, inp.value); });
+    $('#ncheck').onclick = () => { app.querySelectorAll('.sol').forEach((s, k) => { s.hidden = false; s.textContent = 'Lösung: ' + m.felder[k][1]; }); unlock(); prSave(lv, i, true); };
+  }
+  if (m.typ === 'luecke') $('#gcheck').onclick = () => {
+    const ans = k => m.luecken ? m.luecken[k][1] : m.antworten[k], label = k => m.box ? ABC[ans(k)] + ' (' + m.box[ans(k)] + ')' : m.luecken[k][0][ans(k)];
+    let s = 0; const wrong = [];
+    app.querySelectorAll('[data-g]').forEach(sel => { const k = +sel.dataset.g, ok = sel.value !== '' && +sel.value === ans(k); if (ok) s++; else wrong.push((m.nr + k) + ': ' + label(k)); sel.classList.toggle('ok', ok); sel.classList.toggle('no', !ok); });
+    res().innerHTML = resultBox(s, itemCount(m)) + (wrong.length ? '<p class="note">Richtig wäre: ' + esc(wrong.join(' · ')) + '</p>' : ''); prSave(lv, i, Math.round(s / itemCount(m) * 100));
+  };
+  if (m.typ === 'schreiben') {
+    (m.fragen || []).forEach((f, k) => bindQ(app.querySelector('[data-q="' + k + '"]'), f, () => {}));
+    const th = () => { const r = app.querySelector('input[name=thema]:checked'); return r ? +r.value : 0; }, key = () => dk + (m.themen ? '-' + th() : '');
+    const ta = $('#wtext'), wc = $('#wc'), count = () => { const w = (ta.value.match(/[A-Za-zÄÖÜäöüß0-9]+/g) || []).length; wc.textContent = w + ' Wörter (Ziel: ca. ' + m.woerter + ')'; wc.style.color = w >= m.woerter ? 'var(--ok)' : ''; };
+    ta.value = drafts[key()] || ''; count(); ta.oninput = () => { count(); saveDraft(key(), ta.value); };
+    app.querySelectorAll('input[name=thema]').forEach(r => r.onchange = () => { saveDraft(dk + '-t', r.value); ta.value = drafts[key()] || ''; count(); $('#mout').hidden = true; $('#muster').textContent = 'Musterlösung zeigen'; });
+    $('#muster').onclick = () => { const o = $('#mout'); o.hidden = !o.hidden; o.textContent = m.themen ? m.themen[th()].muster : m.muster; $('#muster').textContent = o.hidden ? 'Musterlösung zeigen' : 'Musterlösung ausblenden'; };
+    $('#wdone').onclick = () => prSave(lv, i, true);
+  }
+  if (m.typ === 'sprechen') {
+    app.querySelectorAll('[data-draw]').forEach(b => b.onclick = () => {
+      const t = m.teile[+b.dataset.draw], out = $('#sc' + b.dataset.draw), pick = shuffle(t.karten).slice(0, t.ziehen || 1);
+      out.innerHTML = pick.map((c, j) => '<div class="result"><div class="who">' + (pick.length > 1 ? 'Thema ' + (j + 1) + ': ' : '') + esc(c[0]) + '</div><div class="iq" style="font-size:19px">' + esc(c[1]).split('  ·  ').join('<br>') + '</div><div class="row" style="margin-top:8px">' + sayBtn('data-sk="' + j + '"') + '</div></div>').join('');
+      out.querySelectorAll('[data-sk]').forEach(sb => sb.onclick = () => { const c = pick[+sb.dataset.sk]; speak(c[1].replace(/\s+·\s+/g, '. '), sb); }); syncTTS();
+    });
+    bindTimers(app); $('#sdone').onclick = () => { prSave(lv, i, true); $('#sdone').textContent = 'Erledigt ✓'; };
+  }
+  syncTTS();
+}
+
 /* ---------- Sicherungscode (Fortschritt auf ein anderes Gerät übertragen) ---------- */
 const B32 = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
 function encodeProgress() {
   const bits = [], put = (v, n) => { for (let k = n - 1; k >= 0; k--) bits.push((v >> k) & 1); };
-  put(1, 4); put(Math.min(P.xp, 65535), 16);
+  put(2, 4); put(Math.min(P.xp, 65535), 16);
   for (let n = 1; n <= 18; n++) {
     const c = P.ch[n] || {}, g = P.games[n] || {};
     put(Math.min(c.lesen || 0, 4), 3); put(c.interview ? 1 : 0, 1); put(c.rolle ? 1 : 0, 1);
@@ -392,6 +685,9 @@ function encodeProgress() {
     put((g.saetze || []).reduce((m, i) => m | (1 << i), 0) & 7, 3);
   }
   'abcdef'.split('').forEach(id => put(P.cafe[id] ? 1 : 0, 1));
+  const t = tr(); put(Math.min(t.nvv.B1, 10), 4); put(Math.min(t.nvv.B2, 10), 4);
+  for (let k = 0; k < 16; k++) ['b1', 'b2'].forEach(l => put(T.ws[k] && t.ws[T.ws[k].id + '-' + l] ? 1 : 0, 1));
+  ['b1', 'b2'].forEach(l => { for (let k = 0; k < 16; k++) put(prDone(l, k) ? 1 : 0, 1); });
   while (bits.length % 8) bits.push(0);
   const bytes = []; for (let i = 0; i < bits.length; i += 8) bytes.push(parseInt(bits.slice(i, i + 8).join(''), 2));
   bytes.push(bytes.reduce((a, b) => (a * 31 + b) % 256, 7));
@@ -404,11 +700,11 @@ function decodeProgress(code) {
   if (t.length < 50) return null;
   let all = ''; for (const ch of t) { const v = B32.indexOf(ch); if (v < 0) return null; all += v.toString(2).padStart(5, '0'); }
   const bytes = []; for (let i = 0; i + 8 <= all.length; i += 8) bytes.push(parseInt(all.slice(i, i + 8), 2));
-  const data = bytes.slice(0, 31), sum = bytes[31];
-  if (data.length < 31 || data.reduce((a, b) => (a * 31 + b) % 256, 7) !== sum) return null;
+  const ver = bytes[0] >> 4, len = ver === 2 ? 40 : 31, data = bytes.slice(0, len), sum = bytes[len];
+  if (data.length < len || data.reduce((a, b) => (a * 31 + b) % 256, 7) !== sum) return null;
   const bits = data.map(b => b.toString(2).padStart(8, '0')).join(''); let pos = 0;
   const get = n => { const v = parseInt(bits.slice(pos, pos + n), 2); pos += n; return v; };
-  if (get(4) !== 1) return null;
+  if (get(4) !== ver || (ver !== 1 && ver !== 2)) return null;
   const R = {v:1, xp:get(16), ch:{}, cafe:{}, games:{}};
   for (let n = 1; n <= 18; n++) {
     const l = get(3), iv = get(1), ro = get(1), qz = get(3), mt = get(1), sm = get(3);
@@ -416,6 +712,12 @@ function decodeProgress(code) {
     if (qz || mt || sm) R.games[n] = {quiz:Math.min(qz, 5), match:!!mt, saetze:[0, 1, 2].filter(i => sm & (1 << i))};
   }
   'abcdef'.split('').forEach(id => { if (get(1)) R.cafe[id] = true; });
+  R.tr = {nvv:{B1:0, B2:0}, ws:{}, pr:{b1:{}, b2:{}}};
+  if (ver === 2) {
+    R.tr.nvv.B1 = Math.min(get(4), 10); R.tr.nvv.B2 = Math.min(get(4), 10);
+    for (let k = 0; k < 16; k++) ['b1', 'b2'].forEach(l => { if (get(1) && T.ws[k]) R.tr.ws[T.ws[k].id + '-' + l] = true; });
+    ['b1', 'b2'].forEach(l => { for (let k = 0; k < 16; k++) if (get(1)) R.tr.pr[l][k] = true; });
+  }
   return R;
 }
 function mergeProgress(R) {
@@ -423,6 +725,9 @@ function mergeProgress(R) {
   Object.entries(R.ch).forEach(([n, v]) => { const c = chp(n); c.lesen = Math.max(c.lesen, v.lesen); c.interview = c.interview || v.interview; c.rolle = c.rolle || v.rolle; });
   Object.entries(R.games).forEach(([n, v]) => { const g = gp(n); g.quiz = Math.max(g.quiz, v.quiz); g.match = g.match || v.match; v.saetze.forEach(i => { if (!g.saetze.includes(i)) g.saetze.push(i); }); });
   Object.keys(R.cafe).forEach(id => { P.cafe[id] = true; });
+  const t = tr(); t.nvv.B1 = Math.max(t.nvv.B1, R.tr.nvv.B1); t.nvv.B2 = Math.max(t.nvv.B2, R.tr.nvv.B2);
+  Object.keys(R.tr.ws).forEach(k => { t.ws[k] = true; });
+  ['b1', 'b2'].forEach(l => Object.keys(R.tr.pr[l]).forEach(k => { if (!prDone(l, +k)) t.pr[l][k] = true; }));
   save();
 }
 function renderBackup() {
@@ -457,10 +762,14 @@ function route() {
   clearInterval(timerI); clearInterval(quizTimer);
   if ('speechSynthesis' in window) speechSynthesis.cancel(); resetSpeak();
   const h = location.hash.slice(1); let m;
-  $('#navStart').removeAttribute('aria-current'); $('#navSpiele').removeAttribute('aria-current');
+  ['#navStart','#navSpiele','#navTraining'].forEach(x => $(x).removeAttribute('aria-current'));
   if ((m = h.match(/^kapitel-(\d+)$/))) { const n = +m[1]; if (view.ch !== n) { view.ch = n; view.tab = 'lesen'; } renderChapter(n); }
   else if ((m = h.match(/^cafe-([a-f])$/))) renderCafe(m[1]);
   else if (h === 'sichern') renderBackup();
+  else if (h === 'training') { $('#navTraining').setAttribute('aria-current', 'page'); renderTraining(); }
+  else if (h === 'nvv') { $('#navTraining').setAttribute('aria-current', 'page'); renderNVV(); }
+  else if (h === 'wortschatz') { $('#navTraining').setAttribute('aria-current', 'page'); renderWS(); }
+  else if ((m = h.match(/^pruefung-(b1|b2)(?:-(\d+))?$/))) { $('#navTraining').setAttribute('aria-current', 'page'); if (m[2]) renderModul(m[1], +m[2]); else renderPruefung(m[1]); }
   else if (h === 'spiele') { $('#navSpiele').setAttribute('aria-current', 'page'); renderHub(); }
   else { $('#navStart').setAttribute('aria-current', 'page'); renderStart(); }
   syncTTS(); scrollTo(0, 0);
@@ -470,7 +779,8 @@ let armed = false;
 $('#reset').onclick = e => {
   const b = e.currentTarget;
   if (!armed) { armed = true; b.textContent = 'Wirklich alles löschen?'; setTimeout(() => { armed = false; b.textContent = 'Fortschritt zurücksetzen'; }, 4000); return; }
-  try { localStorage.removeItem(KEY); } catch (err) {}
+  try { localStorage.removeItem(KEY); localStorage.removeItem(DKEY); } catch (err) {}
+  Object.keys(drafts).forEach(k => delete drafts[k]);
   P = {v:1, xp:0, ch:{}, cafe:{}, games:{}}; armed = false; b.textContent = 'Fortschritt zurücksetzen'; save(); location.hash = '#start'; route();
 };
 save(); route();
