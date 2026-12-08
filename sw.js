@@ -1,5 +1,5 @@
 /* Offline-Cache. Nach Änderungen an Dateien die Versionsnummer erhöhen, damit Handys die neue Version laden. */
-const VERSION = 'mona-v7';
+const VERSION = 'mona-v8';
 const FILES = [
   './', 'index.html', 'impressum.html', 'datenschutz.html', 'manifest.webmanifest',
   'css/style.css', 'js/content.js', 'js/games.js', 'js/app.js',
