@@ -1,7 +1,7 @@
 /* Offline-Cache. Nach Änderungen an Dateien die Versionsnummer erhöhen.
    Seiten, Skripte und Stile kommen immer zuerst frisch aus dem Netz (nur offline aus dem Cache),
    damit nie alte und neue Dateien gemischt werden. Bilder und Schriften kommen aus dem Cache. */
-const VERSION = 'mona-v14';
+const VERSION = 'mona-v15';
 const FILES = [
   './', 'index.html', 'impressum.html', 'datenschutz.html', 'manifest.webmanifest',
   'css/style.css', 'js/content.js', 'js/games.js', 'js/training.js', 'js/app.js',

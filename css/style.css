@@ -258,3 +258,13 @@ select.gap.ok{border-color:var(--ok)}select.gap.no{border-color:var(--bad)}
 .thema input{width:22px;height:22px;margin-top:2px;flex:none}
 .thema b{display:block;margin-bottom:4px}
 .field textarea{min-height:80px}
+
+/* Frage im Vollbild */
+.fsbtn span{font-size:18px;line-height:1}
+body.fsq-open{overflow:hidden}
+.fsq{position:fixed;inset:0;z-index:1000;display:flex;flex-direction:column;gap:clamp(12px,3vh,28px);padding:max(20px,env(safe-area-inset-top)) clamp(18px,5vw,64px) max(20px,env(safe-area-inset-bottom));background:var(--bg);color:var(--ink);border-top:8px solid var(--terra)}
+.fsq-who{font:800 clamp(16px,2.4vw,26px) Nunito,sans-serif;color:var(--muted)}
+.fsq-text{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;text-align:center;overflow:hidden;font:900 48px/1.2 Nunito,sans-serif;text-wrap:balance;overflow-wrap:break-word;hyphens:auto}
+.fsq-bar{justify-content:center;flex-wrap:wrap}
+.fsq-bar .btn{min-height:52px;padding:0 22px;font-size:17px}
+.fsq-bar .timer{width:64px;height:64px}

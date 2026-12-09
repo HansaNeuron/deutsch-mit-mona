@@ -111,6 +111,25 @@ function runTimer(b, secs) {
 }
 const fmt = s => Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
 const timerBtn = (s, label) => '<button class="timer" type="button" data-s="' + s + '" style="--p:0%" aria-label="' + label + '"><span>' + fmt(s) + '</span></button>';
+/* Vollbild für eine Frage (Glücksrad, Box öffnen): Overlay über die ganze Seite, wenn möglich echtes Vollbild */
+const fsBtn = attr => '<button class="btn soft fsbtn" type="button" ' + attr + ' aria-label="Frage im Vollbild zeigen"><span aria-hidden="true">⛶</span> Vollbild</button>';
+function fullQ(who, text, opener) {
+  const ov = document.createElement('div');
+  ov.className = 'fsq'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true'); ov.setAttribute('aria-label', 'Frage im Vollbild');
+  ov.innerHTML = '<div class="fsq-who"></div><div class="fsq-text"></div><div class="row fsq-bar">' + timerBtn(90, 'Timer starten') + sayBtn('data-fssay') + '<button class="btn" type="button" data-fsclose>Schließen ✕</button></div>';
+  ov.querySelector('.fsq-who').textContent = who; ov.querySelector('.fsq-text').textContent = text;
+  document.body.appendChild(ov); document.body.classList.add('fsq-open');
+  const fit = () => { const t = ov.querySelector('.fsq-text'); let size = Math.min(innerWidth / 11, innerHeight / 6.5, 96); t.style.fontSize = size + 'px'; while (size > 20 && t.scrollHeight > t.clientHeight + 2) { size -= 2; t.style.fontSize = size + 'px'; } };
+  const close = () => { if (!ov.isConnected) return; if (speakingBtn && ov.contains(speakingBtn)) { speechSynthesis.cancel(); resetSpeak(); } ov.remove(); document.body.classList.remove('fsq-open'); removeEventListener('resize', fit); document.removeEventListener('keydown', onKey); document.removeEventListener('fullscreenchange', onFs); if (document.fullscreenElement === ov) document.exitFullscreen().catch(() => {}); if (opener) opener.focus(); };
+  const onKey = e => { if (e.key === 'Escape') close(); };
+  const onFs = () => { if (!document.fullscreenElement) close(); else fit(); };
+  ov.querySelector('[data-fsclose]').onclick = close;
+  ov.querySelector('[data-fssay]').onclick = e => speak(text, e.currentTarget);
+  addEventListener('resize', fit); document.addEventListener('keydown', onKey);
+  bindTimers(ov); syncTTS(); fit();
+  if (ov.requestFullscreen) ov.requestFullscreen({navigationUI: 'hide'}).then(() => document.addEventListener('fullscreenchange', onFs)).catch(() => {});
+  ov.querySelector('[data-fsclose]').focus();
+}
 function bindTimers(root) { root.querySelectorAll('.timer').forEach(b => b.onclick = () => runTimer(b, +b.dataset.s)); }
 
 /* ---------- Startseite ---------- */
@@ -278,8 +297,10 @@ function gameRad(st, n) {
     rot = rot + 360 * 5 + ((360 - center - (rot % 360)) % 360 + 360) % 360;
     wheel.style.transform = 'rotate(' + rot + 'deg)';
     const done = () => { busy = false; used.add(t); st.querySelector('#seg' + t).setAttribute('fill', '#9aa3b5');
-      st.querySelector('#rres').innerHTML = '<div class="result"><div class="who">Feld ' + (t + 1) + (t < 6 ? ' · Interviewfrage' : ' · Sprechimpuls') + '</div><div class="iq" id="rq"></div><div class="row" style="margin-top:10px">' + timerBtn(90, 'Timer starten') + sayBtn('id="rsay"') + '</div></div>';
+      const who = 'Feld ' + (t + 1) + (t < 6 ? ' · Interviewfrage' : ' · Sprechimpuls');
+      st.querySelector('#rres').innerHTML = '<div class="result"><div class="who">' + who + '</div><div class="iq" id="rq"></div><div class="row" style="margin-top:10px">' + timerBtn(90, 'Timer starten') + sayBtn('id="rsay"') + fsBtn('id="rfs"') + '</div></div>';
       st.querySelector('#rq').textContent = items[t]; bindTimers(st); syncTTS(); st.querySelector('#rsay').onclick = e => speak(items[t], e.currentTarget);
+      st.querySelector('#rfs').onclick = e => fullQ(who, items[t], e.currentTarget);
       st.querySelector('#rres').scrollIntoView({behavior: 'smooth', block: 'nearest'}); };
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) done(); else wheel.addEventListener('transitionend', done, {once: true});
   };
@@ -292,8 +313,10 @@ function gameBox(st, n) {
   st.innerHTML = '<p class="note">12 Überraschungskarten: Entweder – oder, Rollenspiel, Tabu, Erzählen und mehr. Tippen Sie auf eine Box und lösen Sie die Aufgabe. Danach ist Ihr Partner dran.</p><div class="boxes">' + items.map((_, i) => '<button class="box" type="button" data-b="' + i + '">' + (i + 1) + '</button>').join('') + '</div><div id="bres"></div><div class="row stretch" style="margin-top:12px"><button class="btn soft" type="button" id="breset">Neu mischen</button></div>';
   st.querySelectorAll('.box').forEach(b => b.onclick = () => {
     const i = +b.dataset.b; b.classList.add('open'); b.textContent = '✓';
-    st.querySelector('#bres').innerHTML = '<div class="result"><div class="who">Box ' + (i + 1) + ' · ' + boxType(items[i]) + '</div><div class="iq" id="bq"></div><div class="row" style="margin-top:10px">' + timerBtn(90, 'Timer starten') + sayBtn('id="bsay"') + '</div></div>';
+    const who = 'Box ' + (i + 1) + ' · ' + boxType(items[i]);
+    st.querySelector('#bres').innerHTML = '<div class="result"><div class="who">' + esc(who) + '</div><div class="iq" id="bq"></div><div class="row" style="margin-top:10px">' + timerBtn(90, 'Timer starten') + sayBtn('id="bsay"') + fsBtn('id="bfs"') + '</div></div>';
     st.querySelector('#bq').textContent = items[i]; bindTimers(st); syncTTS(); st.querySelector('#bsay').onclick = e => speak(items[i], e.currentTarget);
+    st.querySelector('#bfs').onclick = e => fullQ(who, items[i], e.currentTarget);
     st.querySelector('#bres').scrollIntoView({behavior: 'smooth', block: 'nearest'});
   });
   st.querySelector('#breset').onclick = () => gameBox(st, n);
