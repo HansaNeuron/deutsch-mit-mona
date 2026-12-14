@@ -53,6 +53,20 @@ function voiceScore(v) {
   if (v.default) s += 2;
   return s;
 }
+/* Aufgenommene Audiodateien (Piper-Stimmen Kerstin und Thorsten, CC0). Schlüssel identisch mit tools/audio-key.js */
+const cyrb53 = (str, seed = 0) => { let h1 = 0xdeadbeef ^ seed, h2 = 0x41c6ce57 ^ seed; for (let i = 0, ch; i < str.length; i++) { ch = str.charCodeAt(i); h1 = Math.imul(h1 ^ ch, 2654435761); h2 = Math.imul(h2 ^ ch, 1597334677); } h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507); h1 ^= Math.imul(h2 ^ (h2 >>> 13), 3266489909); h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507); h2 ^= Math.imul(h1 ^ (h1 >>> 13), 3266489909); return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(36); };
+const audioKey = (v, parts) => cyrb53((v || 'f') + '|' + [].concat(parts).join('\n'));
+const AUD = new Set(), player = new Audio();
+fetch('audio/index.json').then(r => r.ok ? r.json() : []).then(list => { list.forEach(k => AUD.add(k)); syncTTS(); }).catch(() => {});
+function playClip(key, btn) {
+  if (!AUD.has(key)) return false;
+  speakingBtn = btn; btn.dataset.label = btn.textContent; btn.textContent = 'Stopp';
+  player.onended = () => { if (speakingBtn === btn) resetSpeak(); };
+  player.onerror = () => { if (speakingBtn === btn) resetSpeak(); };
+  player.src = 'audio/' + key + '.mp3';
+  player.play().catch(() => { if (speakingBtn === btn) resetSpeak(); });
+  return true;
+}
 function pickVoice() {
   if (!('speechSynthesis' in window)) return;
   voiceList = speechSynthesis.getVoices().filter(x => /^de(-|_|$)/i.test(x.lang) && x.localService).sort((a, b) => voiceScore(b) - voiceScore(a));
@@ -74,27 +88,29 @@ function voiceHelp() {
     : mac ? 'Mac: Systemeinstellungen → Bedienungshilfen → Gesprochene Inhalte → Systemstimme → Stimmen verwalten → Deutsch → „Anna (Premium)“ laden.'
     : win ? 'Windows: Einstellungen → Zeit und Sprache → Sprache und Region → Deutsch → Sprachpaket mit Sprachausgabe installieren (z. B. Katja oder Hedda).'
     : 'Installieren Sie in den Einstellungen Ihres Geräts eine deutsche Stimme in hoher Qualität.';
-  return '<details class="voicehelp tts"><summary>Stimme wählen oder verbessern</summary><div class="row" style="margin:10px 0"><label class="note" for="voiceSel">Stimme</label><select id="voiceSel"></select><button class="btn soft" type="button" id="voiceTest">Probe hören</button></div><p class="note">' + esc(tip) + '</p></details>';
+  return '<details class="voicehelp vtts"><summary>Gerätestimme wählen</summary><p class="note">Die Texte dieser Website sind mit einer natürlichen Stimme aufgenommen. Die Gerätestimme liest nur Texte vor, für die es keine Aufnahme gibt.</p><div class="row" style="margin:10px 0"><label class="note" for="voiceSel">Stimme</label><select id="voiceSel"></select><button class="btn soft" type="button" id="voiceTest">Probe hören</button></div><p class="note">' + esc(tip) + '</p></details>';
 }
 function bindVoiceHelp() {
   const sel = document.getElementById('voiceSel'); if (!sel) return; fillVoiceSelect();
   sel.onchange = () => { voice = voiceList[+sel.value] || voice; try { localStorage.setItem(VKEY, voice.name); } catch (e) {} };
-  document.getElementById('voiceTest').onclick = e => speak('Hallo, ich bin Mona. So klinge ich mit dieser Stimme.', e.currentTarget);
+  document.getElementById('voiceTest').onclick = e => speak('Hallo, ich bin Mona. So klinge ich mit dieser Stimme.', e.currentTarget, true);
 }
 if ('speechSynthesis' in window) { pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }
 let speakingBtn = null;
-function speak(text, btn) {
+function stopAll(btn) { const was = speakingBtn; if ('speechSynthesis' in window) speechSynthesis.cancel(); resetSpeak(); return was === btn; }
+function speak(text, btn, deviceOnly) {
+  if (stopAll(btn)) return;
+  if (!deviceOnly && playClip(audioKey('f', text), btn)) return;
   if (!voice) return;
-  const was = speakingBtn; speechSynthesis.cancel(); resetSpeak();
-  if (was === btn) return;
   const u = new SpeechSynthesisUtterance(text); u.voice = voice; u.lang = voice.lang; u.rate = 0.92;
   speakingBtn = btn; btn.dataset.label = btn.textContent; btn.textContent = 'Stopp';
   u.onend = u.onerror = () => { if (speakingBtn === btn) resetSpeak(); };
   speechSynthesis.speak(u);
 }
-function resetSpeak() { if (speakingBtn) { speakingBtn.textContent = speakingBtn.dataset.label || 'Vorlesen'; speakingBtn = null; } }
+function resetSpeak() { if (!player.paused) player.pause(); if (speakingBtn) { speakingBtn.textContent = speakingBtn.dataset.label || 'Vorlesen'; speakingBtn = null; } }
 const sayBtn = (attr) => '<button class="btn soft tts" type="button" ' + attr + '>Vorlesen</button>';
-function syncTTS() { $$('.tts').forEach(b => { b.hidden = !voice; }); $$('.notts').forEach(b => { b.hidden = !!voice; }); }
+function canSpeak() { return !!voice || AUD.size > 0; }
+function syncTTS() { const ok = canSpeak(); $$('.tts').forEach(b => { b.hidden = !ok; }); $$('.notts').forEach(b => { b.hidden = ok; }); $$('.vtts').forEach(b => { b.hidden = !voice; }); }
 
 /* ---------- Timer ---------- */
 let timerI = null;
@@ -588,9 +604,10 @@ function bindQ(qe, f, cb) {
   });
 }
 /* Hörtexte: Dialogzeilen mit „A:“ / „B:“ werden mit zwei Stimmen (oder zwei Tonhöhen) gelesen */
-function speakParts(parts, btn) {
+function speakParts(parts, btn, v) {
+  if (stopAll(btn)) return;
+  if (playClip(audioKey(v, parts), btn)) return;
   if (!voice) return;
-  const was = speakingBtn; speechSynthesis.cancel(); resetSpeak(); if (was === btn) return;
   const lines = Array.isArray(parts) ? parts : [parts], v2 = voiceList.find(x => x !== voice);
   speakingBtn = btn; btn.dataset.label = btn.textContent; btn.textContent = 'Stopp';
   lines.forEach((l, k) => {
@@ -601,15 +618,15 @@ function speakParts(parts, btn) {
   });
 }
 const audioHTML = (id, max) => '<div class="row"><button class="btn tts" type="button" data-au="' + id + '">' + (max === 1 ? 'Anhören (einmal)' : 'Anhören (zweimal)') + '</button><button class="btn soft notts" type="button" data-tr="' + id + '">Transkript</button></div><div class="out" data-tro="' + id + '" hidden></div>';
-function bindAudio(root, id, parts, max) {
+function bindAudio(root, id, parts, max, v) {
   const b = root.querySelector('[data-au="' + id + '"]'), tb = root.querySelector('[data-tr="' + id + '"]'), out = root.querySelector('[data-tro="' + id + '"]');
   const st = {plays: 0, open: false};
   b.onclick = () => {
-    if (b.textContent === 'Stopp') return speakParts(parts, b);
+    if (b.textContent === 'Stopp') return speakParts(parts, b, v);
     if (!st.open && st.plays >= max) return;
     if (!st.open) st.plays++;
     b.textContent = st.open ? 'Nochmal anhören' : st.plays >= max ? 'Gehört' : 'Anhören (noch einmal)';
-    speakParts(parts, b);
+    speakParts(parts, b, v);
   };
   tb.onclick = () => { out.hidden = !out.hidden; out.textContent = (Array.isArray(parts) ? parts : [parts]).join('\n'); };
   return () => { st.open = true; if (b.textContent !== 'Stopp') b.textContent = 'Nochmal anhören'; else b.dataset.label = 'Nochmal anhören'; tb.classList.remove('notts'); tb.hidden = false; };
@@ -619,7 +636,7 @@ function renderModul(lv, n) {
   const E = T.pruefung[lv], m = E.module[n - 1]; if (!m) return renderPruefung(lv);
   const i = n - 1, total = E.module.length, dk = lv + '-' + i, maxPlays = m.plays || 1;
   const nav = '<div class="row stretch" style="margin-top:16px">' + (n > 1 ? '<a class="btn soft" href="#pruefung-' + lv + '-' + (n - 1) + '">← ' + esc(modTitle(E.module[n - 2])) + '</a>' : '') + (n < total ? '<a class="btn navy" href="#pruefung-' + lv + '-' + (n + 1) + '">' + esc(modTitle(E.module[n])) + ' →</a>' : '<a class="btn navy" href="#pruefung-' + lv + '">Zur Übersicht</a>') + '</div>';
-  const voicePanel = '<div class="panel notts"><p class="fb no" style="margin:0">Auf diesem Gerät ist keine deutsche Stimme installiert. Lesen Sie die Hörtexte stattdessen (Transkript) oder installieren Sie eine deutsche Stimme in den Einstellungen Ihres Geräts, z. B. iPhone: Bedienungshilfen → Gesprochene Inhalte → Stimmen.</p></div><div class="panel tts"><p class="note" style="margin:0 0 4px">Die Texte liest eine Computerstimme Ihres Geräts vor – bei Gesprächen mit zwei Stimmen, wenn Ihr Gerät mehrere deutsche Stimmen hat. In der Prüfung hören Sie Aufnahmen mit echten Sprecherinnen und Sprechern. Wie in der Prüfung können Sie jeden Text nur ' + (maxPlays === 1 ? 'einmal' : 'zweimal') + ' hören; nach dem Lösen ist er wieder frei.</p>' + voiceHelp() + '</div>';
+  const voicePanel = '<div class="panel notts"><p class="fb no" style="margin:0">Die Hörtexte können gerade nicht abgespielt werden (zum Beispiel offline beim ersten Besuch). Lesen Sie die Texte stattdessen im Transkript.</p></div><div class="panel tts"><p class="note" style="margin:0 0 4px">Die Hörtexte sind mit zwei Computerstimmen aufgenommen (Kerstin und Thorsten). In der Prüfung hören Sie Aufnahmen mit echten Sprecherinnen und Sprechern. Wie in der Prüfung können Sie jeden Text nur ' + (maxPlays === 1 ? 'einmal' : 'zweimal') + ' hören; nach dem Lösen ist er wieder frei.</p></div>';
   let num = m.nr || 0, body = '';
   const nextNum = () => num++;
   if (m.typ === 'lesen') body = m.bloecke.map((b, k) => '<div class="panel">' + (b.titel ? '<h3>' + esc(b.titel) + '</h3>' : '') + paras(b.text) + '<div style="margin-top:10px">' + b.fragen.map((f, j) => qHTML(f, k + '-' + j, nextNum())).join('') + '</div></div>').join('') + '<div id="res"></div>';
@@ -654,18 +671,18 @@ function renderModul(lv, n) {
   if (m.typ === 'lesen') { const all = itemCount(m), cb = finishQs(all, s => { res().innerHTML = resultBox(s, all); prSave(lv, i, Math.round(s / all * 100)); }); m.bloecke.forEach((b, k) => b.fragen.forEach((f, j) => bindQ(app.querySelector('[data-q="' + k + '-' + j + '"]'), f, cb))); }
   if (m.typ === 'hoeren') {
     const all = itemCount(m), cb = finishQs(all, s => { res().innerHTML = resultBox(s, all); prSave(lv, i, Math.round(s / all * 100)); });
-    m.bloecke.forEach((b, k) => { const unlock = bindAudio(app, k, b.audio, maxPlays); let left = b.fragen.length; b.fragen.forEach((f, j) => bindQ(app.querySelector('[data-q="' + k + '-' + j + '"]'), f, ok => { if (--left === 0) unlock(); cb(ok); })); });
+    m.bloecke.forEach((b, k) => { const unlock = bindAudio(app, k, b.audio, maxPlays, b.v); let left = b.fragen.length; b.fragen.forEach((f, j) => bindQ(app.querySelector('[data-q="' + k + '-' + j + '"]'), f, ok => { if (--left === 0) unlock(); cb(ok); })); });
   }
   if (m.typ === 'zuordnen') {
-    const unlocks = m.audioItems ? m.items.map((a, k) => bindAudio(app, 'i' + k, a, maxPlays)) : [];
-    if (m.beispiel) bindAudio(app, 'bsp', m.beispiel.audio, 9)();
+    const unlocks = m.audioItems ? m.items.map((a, k) => bindAudio(app, 'i' + k, a, maxPlays, (m.iv || [])[k])) : [];
+    if (m.beispiel) bindAudio(app, 'bsp', m.beispiel.audio, 9, m.beispiel.v)();
     $('#zcheck').onclick = () => {
       let s = 0; app.querySelectorAll('[data-z]').forEach(sel => { const k = +sel.dataset.z, ok = sel.value === m.loesung[k]; if (ok) s++; const fb = sel.nextElementSibling; fb.className = 'fb ' + (ok ? 'ok' : 'no'); fb.textContent = ok ? 'Richtig!' : 'Richtig ist: ' + m.loesung[k]; });
       unlocks.forEach(u => u()); res().innerHTML = resultBox(s, m.loesung.length); prSave(lv, i, Math.round(s / m.loesung.length * 100));
     };
   }
   if (m.typ === 'notiz') {
-    const unlock = bindAudio(app, 'n', m.audio, maxPlays);
+    const unlock = bindAudio(app, 'n', m.audio, maxPlays, m.v);
     bindQ(app.querySelector('.q'), m.grund, () => {});
     app.querySelectorAll('[data-f]').forEach(inp => { inp.value = drafts[dk + '-' + inp.dataset.f] || ''; inp.oninput = () => saveDraft(dk + '-' + inp.dataset.f, inp.value); });
     $('#ncheck').onclick = () => { app.querySelectorAll('.sol').forEach((s, k) => { s.hidden = false; s.textContent = 'Lösung: ' + m.felder[k][1]; }); unlock(); prSave(lv, i, true); };

@@ -1,7 +1,7 @@
 /* Offline-Cache. Nach Änderungen an Dateien die Versionsnummer erhöhen.
    Seiten, Skripte und Stile kommen immer zuerst frisch aus dem Netz (nur offline aus dem Cache),
    damit nie alte und neue Dateien gemischt werden. Bilder und Schriften kommen aus dem Cache. */
-const VERSION = 'mona-v15';
+const VERSION = 'mona-v16';
 const FILES = [
   './', 'index.html', 'impressum.html', 'datenschutz.html', 'manifest.webmanifest',
   'css/style.css', 'js/content.js', 'js/games.js', 'js/training.js', 'js/app.js',
@@ -18,6 +18,7 @@ const fresh = req => req.mode === 'navigate' || /\.(html|js|css|json|webmanifest
 self.addEventListener('fetch', e => {
   const req = e.request;
   if (req.method !== 'GET' || new URL(req.url).origin !== location.origin) return;
+  if (/\/audio\/[^/]+\.mp3$/.test(new URL(req.url).pathname)) return; /* Audio lädt der Browser selbst (Teil-Anfragen) */
   const store = res => { if (res.ok) { const copy = res.clone(); caches.open(VERSION).then(c => c.put(req, copy)); } return res; };
   if (fresh(req)) {
     e.respondWith(fetch(req, {cache: 'no-cache'}).then(store).catch(() => caches.match(req, {ignoreSearch: true}).then(hit => hit || caches.match('index.html'))));

@@ -64,3 +64,11 @@ python3 -m http.server 8000
 
 - Fonts: Nunito and Nunito Sans, SIL Open Font License 1.1 (`fonts/OFL-LICENSE.txt`)
 - Texts, exercises and code: © the site owner
+
+## Audio (read-aloud and listening tasks)
+
+All texts are pre-recorded as MP3 files in `audio/` (about 865 clips), made with the free open-source TTS engine [Piper](https://github.com/rhasspy/piper) and two CC0 voices: **Kerstin (medium)** for Mona and all single texts, **Thorsten (high)** for male speakers in the listening tasks. CC0 means no attribution is required.
+
+- `audio/index.json` lists the available clips. Each file is named after a hash of its text (same function in `js/app.js` and `audio-tools/audio-key.js`), so a changed text automatically falls back to the device voice until it is recorded again.
+- To regenerate after changing texts: run `audio-tools` (kept outside the website folder, not needed on GitHub): `node audio-list.js <website-folder> > audio-list.json`, then `python3 generate.py <piper-voices-folder> <website-folder>/audio`. Existing clips are skipped.
+- Tip: upload the `audio` folder with GitHub Desktop – the GitHub website only accepts 100 files per upload.
