@@ -58,13 +58,15 @@ const cyrb53 = (str, seed = 0) => { let h1 = 0xdeadbeef ^ seed, h2 = 0x41c6ce57 
 const audioKey = (v, parts) => cyrb53((v || 'f') + '|' + [].concat(parts).join('\n'));
 const AUD = new Set(), player = new Audio();
 fetch('audio/index.json').then(r => r.ok ? r.json() : []).then(list => { list.forEach(k => AUD.add(k)); syncTTS(); }).catch(() => {});
-function playClip(key, btn) {
+function playClip(key, btn, fallback) {
   if (!AUD.has(key)) return false;
   speakingBtn = btn; btn.dataset.label = btn.textContent; btn.textContent = 'Stopp';
+  let failed = false;
+  const fail = () => { if (failed || speakingBtn !== btn) return; failed = true; AUD.delete(key); resetSpeak(); if (fallback) fallback(); };
   player.onended = () => { if (speakingBtn === btn) resetSpeak(); };
-  player.onerror = () => { if (speakingBtn === btn) resetSpeak(); };
+  player.onerror = fail;
   player.src = 'audio/' + key + '.mp3';
-  player.play().catch(() => { if (speakingBtn === btn) resetSpeak(); });
+  player.play().catch(e => { if (e && e.name !== 'AbortError') fail(); });
   return true;
 }
 function pickVoice() {
@@ -100,7 +102,7 @@ let speakingBtn = null;
 function stopAll(btn) { const was = speakingBtn; if ('speechSynthesis' in window) speechSynthesis.cancel(); resetSpeak(); return was === btn; }
 function speak(text, btn, deviceOnly) {
   if (stopAll(btn)) return;
-  if (!deviceOnly && playClip(audioKey('f', text), btn)) return;
+  if (!deviceOnly && playClip(audioKey('f', text), btn, () => speak(text, btn, true))) return;
   if (!voice) return;
   const u = new SpeechSynthesisUtterance(text); u.voice = voice; u.lang = voice.lang; u.rate = 0.92;
   speakingBtn = btn; btn.dataset.label = btn.textContent; btn.textContent = 'Stopp';
@@ -606,7 +608,7 @@ function bindQ(qe, f, cb) {
 /* Hörtexte: Dialogzeilen mit „A:“ / „B:“ werden mit zwei Stimmen (oder zwei Tonhöhen) gelesen */
 function speakParts(parts, btn, v) {
   if (stopAll(btn)) return;
-  if (playClip(audioKey(v, parts), btn)) return;
+  if (playClip(audioKey(v, parts), btn, () => speakParts(parts, btn, v))) return;
   if (!voice) return;
   const lines = Array.isArray(parts) ? parts : [parts], v2 = voiceList.find(x => x !== voice);
   speakingBtn = btn; btn.dataset.label = btn.textContent; btn.textContent = 'Stopp';
