@@ -286,3 +286,9 @@ body.fsq-open{overflow:hidden}
 .gdots i.done{background:#b45309;opacity:.5}.gdots i.on{background:#b45309;transform:scale(1.3)}
 .fsq-text.clickable{cursor:pointer}
 .btn:disabled{opacity:.45;cursor:default}
+
+/* Spiele-Kacheln: gleiche Höhe; sechs Kacheln als 3 × 2 (Handy 2 × 3) */
+.gpick{grid-auto-rows:1fr}
+@media(min-width:700px){.gpick:has(.gtile:nth-child(6):last-child){grid-template-columns:repeat(3,minmax(0,1fr))}}
+.gtile b{overflow-wrap:anywhere;hyphens:manual}
+.gtile span{hyphens:auto;overflow-wrap:break-word}
