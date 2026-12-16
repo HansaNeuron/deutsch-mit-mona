@@ -138,7 +138,7 @@ function fullQ(who, text, opener, nav) {
   document.body.appendChild(ov); document.body.classList.add('fsq-open');
   const fit = () => { const t = ov.querySelector('.fsq-text'); let size = Math.min(innerWidth / 11, innerHeight / 6.5, 96); t.style.fontSize = size + 'px'; while (size > 20 && t.scrollHeight > t.clientHeight + 2) { size -= 2; t.style.fontSize = size + 'px'; } };
   const show = x => { if (!x) return; cur = x; if (speakingBtn && ov.contains(speakingBtn)) stopAll(null); ov.querySelector('.fsq-who').textContent = x.who; ov.querySelector('.fsq-text').textContent = x.text; fit(); };
-  const close = () => { if (!ov.isConnected) return; if (speakingBtn && ov.contains(speakingBtn)) { speechSynthesis.cancel(); resetSpeak(); } ov.remove(); document.body.classList.remove('fsq-open'); removeEventListener('resize', fit); document.removeEventListener('keydown', onKey); document.removeEventListener('fullscreenchange', onFs); if (document.fullscreenElement === ov) document.exitFullscreen().catch(() => {}); if (opener && opener.isConnected) opener.focus(); };
+  const close = () => { if (!ov.isConnected) return; if (speakingBtn && ov.contains(speakingBtn)) { speechSynthesis.cancel(); resetSpeak(); } ov.remove(); document.body.classList.remove('fsq-open'); removeEventListener('resize', fit); document.removeEventListener('keydown', onKey); document.removeEventListener('fullscreenchange', onFs); if (document.fullscreenElement === ov) document.exitFullscreen().catch(() => {}); if (opener && opener.isConnected) opener.focus({preventScroll: true}); if (nav && nav.done) nav.done(); };
   const onKey = e => { if (e.key === 'Escape') close(); else if (nav && (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'Enter') && !e.target.closest('button')) { e.preventDefault(); show(nav.next()); } else if (nav && e.key === 'ArrowLeft') show(nav.prev()); };
   const onFs = () => { if (!document.fullscreenElement) close(); else fit(); };
   ov.querySelector('[data-fsclose]').onclick = close;
@@ -243,10 +243,12 @@ function tabInterview(c) {
     $$('#tabbody [data-seg]').forEach(b => b.onclick = () => { view.imode = b.dataset.seg; tabInterview(c); });
     gameGInt($('#gstage'), c.n); return;
   }
-  const cards = c.interview.map((q, i) => '<article class="icard" id="ic' + i + '"><div class="who">Karte ' + (i + 1) + ' von 6 · ' + (i < 3 ? 'A fragt B' : 'B fragt A') + '</div><div class="iq">' + esc(q) + '</div><div class="row" style="margin-top:auto">' + timerBtn(90, '90-Sekunden-Timer starten') + '<button class="btn soft" type="button" data-f="' + i + '">Nachfrage</button>' + sayBtn('data-say="' + i + '"') + '</div><div class="note" id="fu' + i + '"></div></article>').join('');
-  $('#tabbody').innerHTML = coach('tablet', 'Partnerinterview: Person A fragt bei Karte 1–3, Person B bei Karte 4–6. Wischen Sie zur nächsten Karte. Jede Antwort darf bis zu 90 Sekunden dauern.') +
+  const cards = c.interview.map((q, i) => '<article class="icard" id="ic' + i + '"><div class="who">Karte ' + (i + 1) + ' von 6 · ' + (i < 3 ? 'A fragt B' : 'B fragt A') + '</div><div class="iq">' + esc(q) + '</div><div class="row" style="margin-top:auto">' + timerBtn(90, '90-Sekunden-Timer starten') + '<button class="btn soft" type="button" data-f="' + i + '">Nachfrage</button>' + sayBtn('data-say="' + i + '"') + fsBtn('data-ifs="' + i + '"') + '</div><div class="note" id="fu' + i + '"></div></article>').join('');
+  $('#tabbody').innerHTML = coach('tablet', 'Partnerinterview: Person A fragt bei Karte 1–3, Person B bei Karte 4–6. Mit „Weiter“ (oder Wischen) kommt die nächste Karte, mit „Vollbild“ wird die Frage groß. Jede Antwort darf bis zu 90 Sekunden dauern.') +
     sw + '<div class="panel"><div class="deck" id="deck" tabindex="0" aria-label="Fragekarten">' + cards + '</div><div class="row stretch"><button class="btn soft" type="button" id="prev">← Zurück</button><button class="btn soft" type="button" id="next">Weiter →</button></div><div class="row stretch" style="margin-top:10px"><button class="btn" type="button" id="idone">' + (chp(c.n).interview ? 'Interview geschafft ✓' : 'Interview geschafft') + '</button></div></div>';
-  deckNav();
+  const dn = deckNav();
+  const icur = () => ({who: 'Karte ' + (dn.idx() + 1) + ' von 6 · ' + (dn.idx() < 3 ? 'A fragt B' : 'B fragt A'), text: c.interview[dn.idx()]});
+  $$('[data-ifs]').forEach(b => b.onclick = () => { dn.go(+b.dataset.ifs - dn.idx(), true); fullQ(icur().who, icur().text, b, {next: () => { dn.go(1, true); return icur(); }, prev: () => { dn.go(-1, true); return icur(); }, done: () => { dn.go(0, true); const fb = $('[data-ifs="' + dn.idx() + '"]'); if (fb) fb.focus({preventScroll: true}); }}); });
   $$('#tabbody [data-seg]').forEach(b => b.onclick = () => { view.imode = b.dataset.seg; tabInterview(c); });
   $$('[data-f]').forEach(b => b.onclick = () => { $('#fu' + b.dataset.f).textContent = 'Nachfrage: ' + FOLLOW[Math.floor(Math.random() * FOLLOW.length)]; });
   $$('[data-say]').forEach(b => b.onclick = () => speak(c.interview[+b.dataset.say], b));
@@ -255,10 +257,16 @@ function tabInterview(c) {
 }
 function deckNav() {
   const deck = $('#deck'); let idx = 0; const n = deck.children.length;
-  const go = d => { idx = Math.max(0, Math.min(n - 1, idx + d)); deck.scrollTo({left: deck.children[idx].offsetLeft - deck.offsetLeft - 2, behavior: 'smooth'}); };
+  const pos = i => deck.children[i].offsetLeft - deck.children[0].offsetLeft;
+  const upd = () => { $('#prev').disabled = idx === 0; $('#next').disabled = idx === n - 1; };
+  let lock = 0;
+  const go = (d, instant) => { idx = Math.max(0, Math.min(n - 1, idx + d)); clearTimeout(lock); lock = setTimeout(() => { lock = 0; }, instant ? 80 : 700); deck.scrollTo({left: pos(idx), behavior: instant ? 'auto' : 'smooth'}); upd(); };
   $('#prev').onclick = () => go(-1); $('#next').onclick = () => go(1);
   deck.onkeydown = e => { if (e.key === 'ArrowRight') go(1); if (e.key === 'ArrowLeft') go(-1); };
-  deck.onscroll = () => { idx = Math.round(deck.scrollLeft / (deck.children[0].offsetWidth + 12)); };
+  deck.onscroll = () => { if (lock) return; const w = deck.children[0].offsetWidth + 12; const i = Math.round(deck.scrollLeft / w); if (i !== idx) { idx = Math.max(0, Math.min(n - 1, i)); upd(); } };
+  addEventListener('resize', () => { if (deck.isConnected) go(0, true); });
+  upd();
+  return {idx: () => idx, go};
 }
 
 function tabRolle(c) {
