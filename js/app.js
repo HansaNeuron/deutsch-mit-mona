@@ -131,22 +131,23 @@ const fmt = s => Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
 const timerBtn = (s, label) => '<button class="timer" type="button" data-s="' + s + '" style="--p:0%" aria-label="' + label + '"><span>' + fmt(s) + '</span></button>';
 /* Vollbild für eine Frage (Glücksrad, Box öffnen): Overlay über die ganze Seite, wenn möglich echtes Vollbild */
 const fsBtn = attr => '<button class="btn soft fsbtn" type="button" ' + attr + ' aria-label="Frage im Vollbild zeigen"><span aria-hidden="true">⛶</span> Vollbild</button>';
-function fullQ(who, text, opener) {
-  const ov = document.createElement('div');
+function fullQ(who, text, opener, nav) {
+  const ov = document.createElement('div'); let cur = {who, text};
   ov.className = 'fsq'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true'); ov.setAttribute('aria-label', 'Frage im Vollbild');
-  ov.innerHTML = '<div class="fsq-who"></div><div class="fsq-text"></div><div class="row fsq-bar">' + timerBtn(90, 'Timer starten') + sayBtn('data-fssay') + '<button class="btn" type="button" data-fsclose>Schließen ✕</button></div>';
-  ov.querySelector('.fsq-who').textContent = who; ov.querySelector('.fsq-text').textContent = text;
+  ov.innerHTML = '<div class="fsq-who"></div><div class="fsq-text"></div><div class="row fsq-bar">' + (nav ? '<button class="btn soft" type="button" data-fsprev>← Zurück</button>' : '') + timerBtn(90, 'Timer starten') + sayBtn('data-fssay') + (nav ? '<button class="btn" type="button" data-fsnext>Nächste Frage →</button>' : '') + '<button class="btn soft" type="button" data-fsclose>Schließen ✕</button></div>';
   document.body.appendChild(ov); document.body.classList.add('fsq-open');
   const fit = () => { const t = ov.querySelector('.fsq-text'); let size = Math.min(innerWidth / 11, innerHeight / 6.5, 96); t.style.fontSize = size + 'px'; while (size > 20 && t.scrollHeight > t.clientHeight + 2) { size -= 2; t.style.fontSize = size + 'px'; } };
-  const close = () => { if (!ov.isConnected) return; if (speakingBtn && ov.contains(speakingBtn)) { speechSynthesis.cancel(); resetSpeak(); } ov.remove(); document.body.classList.remove('fsq-open'); removeEventListener('resize', fit); document.removeEventListener('keydown', onKey); document.removeEventListener('fullscreenchange', onFs); if (document.fullscreenElement === ov) document.exitFullscreen().catch(() => {}); if (opener) opener.focus(); };
-  const onKey = e => { if (e.key === 'Escape') close(); };
+  const show = x => { if (!x) return; cur = x; if (speakingBtn && ov.contains(speakingBtn)) stopAll(null); ov.querySelector('.fsq-who').textContent = x.who; ov.querySelector('.fsq-text').textContent = x.text; fit(); };
+  const close = () => { if (!ov.isConnected) return; if (speakingBtn && ov.contains(speakingBtn)) { speechSynthesis.cancel(); resetSpeak(); } ov.remove(); document.body.classList.remove('fsq-open'); removeEventListener('resize', fit); document.removeEventListener('keydown', onKey); document.removeEventListener('fullscreenchange', onFs); if (document.fullscreenElement === ov) document.exitFullscreen().catch(() => {}); if (opener && opener.isConnected) opener.focus(); };
+  const onKey = e => { if (e.key === 'Escape') close(); else if (nav && (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'Enter') && !e.target.closest('button')) { e.preventDefault(); show(nav.next()); } else if (nav && e.key === 'ArrowLeft') show(nav.prev()); };
   const onFs = () => { if (!document.fullscreenElement) close(); else fit(); };
   ov.querySelector('[data-fsclose]').onclick = close;
-  ov.querySelector('[data-fssay]').onclick = e => speak(text, e.currentTarget);
+  ov.querySelector('[data-fssay]').onclick = e => speak(cur.text, e.currentTarget);
+  if (nav) { ov.querySelector('[data-fsnext]').onclick = () => show(nav.next()); ov.querySelector('[data-fsprev]').onclick = () => show(nav.prev()); ov.querySelector('.fsq-text').onclick = () => show(nav.next()); ov.querySelector('.fsq-text').classList.add('clickable'); }
   addEventListener('resize', fit); document.addEventListener('keydown', onKey);
-  bindTimers(ov); syncTTS(); fit();
+  show(cur); bindTimers(ov); syncTTS();
   if (ov.requestFullscreen) ov.requestFullscreen({navigationUI: 'hide'}).then(() => document.addEventListener('fullscreenchange', onFs)).catch(() => {});
-  ov.querySelector('[data-fsclose]').focus();
+  ov.querySelector(nav ? '[data-fsnext]' : '[data-fsclose]').focus();
 }
 function bindTimers(root) { root.querySelectorAll('.timer').forEach(b => b.onclick = () => runTimer(b, +b.dataset.s)); }
 
@@ -236,10 +237,17 @@ function tabLesen(c) {
 }
 
 function tabInterview(c) {
+  const mode = view.imode || 'thema', sw = '<div class="hubbar" style="margin-bottom:12px">' + seg('Interview wählen', [['thema', 'Themen-Interview (6)'], ['grammatik', 'Grammatik-Interview (10)']], mode) + '</div>';
+  if (mode === 'grammatik') {
+    $('#tabbody').innerHTML = sw + '<div class="panel"><div id="gstage"></div></div>';
+    $$('#tabbody [data-seg]').forEach(b => b.onclick = () => { view.imode = b.dataset.seg; tabInterview(c); });
+    gameGInt($('#gstage'), c.n); return;
+  }
   const cards = c.interview.map((q, i) => '<article class="icard" id="ic' + i + '"><div class="who">Karte ' + (i + 1) + ' von 6 · ' + (i < 3 ? 'A fragt B' : 'B fragt A') + '</div><div class="iq">' + esc(q) + '</div><div class="row" style="margin-top:auto">' + timerBtn(90, '90-Sekunden-Timer starten') + '<button class="btn soft" type="button" data-f="' + i + '">Nachfrage</button>' + sayBtn('data-say="' + i + '"') + '</div><div class="note" id="fu' + i + '"></div></article>').join('');
   $('#tabbody').innerHTML = coach('tablet', 'Partnerinterview: Person A fragt bei Karte 1–3, Person B bei Karte 4–6. Wischen Sie zur nächsten Karte. Jede Antwort darf bis zu 90 Sekunden dauern.') +
-    '<div class="panel"><div class="deck" id="deck" tabindex="0" aria-label="Fragekarten">' + cards + '</div><div class="row stretch"><button class="btn soft" type="button" id="prev">← Zurück</button><button class="btn soft" type="button" id="next">Weiter →</button></div><div class="row stretch" style="margin-top:10px"><button class="btn" type="button" id="idone">' + (chp(c.n).interview ? 'Interview geschafft ✓' : 'Interview geschafft') + '</button></div></div>';
+    sw + '<div class="panel"><div class="deck" id="deck" tabindex="0" aria-label="Fragekarten">' + cards + '</div><div class="row stretch"><button class="btn soft" type="button" id="prev">← Zurück</button><button class="btn soft" type="button" id="next">Weiter →</button></div><div class="row stretch" style="margin-top:10px"><button class="btn" type="button" id="idone">' + (chp(c.n).interview ? 'Interview geschafft ✓' : 'Interview geschafft') + '</button></div></div>';
   deckNav();
+  $$('#tabbody [data-seg]').forEach(b => b.onclick = () => { view.imode = b.dataset.seg; tabInterview(c); });
   $$('[data-f]').forEach(b => b.onclick = () => { $('#fu' + b.dataset.f).textContent = 'Nachfrage: ' + FOLLOW[Math.floor(Math.random() * FOLLOW.length)]; });
   $$('[data-say]').forEach(b => b.onclick = () => speak(c.interview[+b.dataset.say], b));
   bindTimers($('#tabbody'));
@@ -289,14 +297,48 @@ const GAMEDEF = [
   ['box','Box öffnen','12 Überraschungskarten','var(--navy)','?'],
   ['quiz','Quiz','5 Fragen mit Zeit','var(--blue)','!'],
   ['match','Zuordnen','Wort und Erklärung','#7a4fc4','≡'],
-  ['puzzle','Satzpuzzle','Wörter ordnen','#18864b','Aa']
+  ['puzzle','Satzpuzzle','Wörter ordnen','#18864b','Aa'],
+  ['gint','Grammatik-Interview','10 Fragen zur Lektion','#b45309','G']
 ];
 function renderGames(root, n, game) {
   view.game = game;
   root.innerHTML = '<div class="gpick" role="group" aria-label="Spiel wählen">' + GAMEDEF.map(g => '<button class="gtile" type="button" data-game="' + g[0] + '" aria-pressed="' + (g[0] === game) + '"><span class="ico" style="background:' + g[3] + '">' + g[4] + '</span><b>' + g[1] + '</b><span>' + g[2] + '</span></button>').join('') + '</div><div class="stage" id="stage"></div>';
   root.querySelectorAll('[data-game]').forEach(b => b.onclick = () => renderGames(root, n, b.dataset.game));
   const st = root.querySelector('#stage');
-  ({rad: gameRad, box: gameBox, quiz: gameQuiz, match: gameMatch, puzzle: gamePuzzle})[game](st, n);
+  ({rad: gameRad, box: gameBox, quiz: gameQuiz, match: gameMatch, puzzle: gamePuzzle, gint: gameGInt})[game](st, n);
+}
+/* Grammatik-Interview: 10 Fragen zur Grammatik der Lektion, eine Karte pro Klick */
+function gameGInt(st, n) {
+  const qs = window.GINT[n], c = C.chapters.find(x => x.n === n); let idx = -1;
+  const who = i => 'Frage ' + (i + 1) + ' von 10 · ' + (i < 5 ? 'A fragt B' : 'B fragt A');
+  const typ = q => q[0] === 'J' ? 'Ja-/Nein-Frage' : 'W-Frage';
+  st.innerHTML = '<p class="note">Partnerinterview zur Grammatik: Person A stellt die Fragen 1–5, Person B die Fragen 6–10. Antworten Sie in ganzen Sätzen und benutzen Sie die Grammatik der Lektion. Mit jedem Klick erscheint die nächste Frage.</p>' +
+    '<div class="gfocus"><b>Grammatik der Lektion:</b> ' + c.grammatik.map(esc).join(' · ') + '</div>' +
+    '<button class="gcard" type="button" id="gcard" aria-live="polite"></button>' +
+    '<div class="gdots" aria-hidden="true">' + qs.map((_, i) => '<i data-d="' + i + '"></i>').join('') + '</div>' +
+    '<div class="row stretch"><button class="btn soft" type="button" id="gprev">← Zurück</button><button class="btn" type="button" id="gnext">Erste Frage zeigen</button></div>' +
+    '<div class="row" style="margin-top:10px">' + timerBtn(60, 'Timer 1:00') + sayBtn('id="gsay"') + fsBtn('id="gfs"') + '<button class="btn soft" type="button" id="greset">Von vorn</button></div>';
+  const card = st.querySelector('#gcard');
+  const render = () => {
+    if (idx < 0) card.innerHTML = '<span class="gstart">Tippen Sie hier,<br>um die erste Frage zu zeigen.</span>';
+    else if (idx >= qs.length) card.innerHTML = '<span class="gstart">Alle 10 Fragen geschafft! 🎉<br><small>Tauschen Sie die Rollen oder fangen Sie von vorn an.</small></span>';
+    else { const q = qs[idx]; card.innerHTML = '<span class="gwho"></span><span class="gtags"><span class="gtag ' + (q[0] === 'J' ? 'j' : 'w') + '">' + typ(q) + '</span><span class="gtag">' + esc(q[1]) + '</span></span><span class="gq"></span>' + (q[3] ? '<span class="gtip"></span>' : ''); card.querySelector('.gwho').textContent = who(idx); card.querySelector('.gq').textContent = q[2]; if (q[3]) card.querySelector('.gtip').textContent = 'Tipp: ' + q[3]; }
+    st.querySelectorAll('[data-d]').forEach(d => { const k = +d.dataset.d; d.className = k < idx ? 'done' : k === idx ? 'on' : ''; });
+    const live = idx >= 0 && idx < qs.length;
+    st.querySelector('#gprev').disabled = idx <= 0;
+    st.querySelector('#gnext').textContent = idx < 0 ? 'Erste Frage zeigen' : idx >= qs.length - 1 ? 'Fertig' : 'Nächste Frage →';
+    st.querySelector('#gnext').disabled = idx >= qs.length;
+    st.querySelector('#gsay').disabled = !live; st.querySelector('#gfs').disabled = !live;
+  };
+  const go = d => { if (speakingBtn === st.querySelector('#gsay')) stopAll(null); idx = Math.max(-1, Math.min(qs.length, idx + d)); render(); };
+  card.onclick = () => { if (idx < qs.length) go(1); };
+  st.querySelector('#gnext').onclick = () => go(1);
+  st.querySelector('#gprev').onclick = () => go(-1);
+  st.querySelector('#greset').onclick = () => { idx = -1; render(); };
+  st.querySelector('#gsay').onclick = e => { if (idx >= 0 && idx < qs.length) speak(qs[idx][2], e.currentTarget); };
+  const cur = () => idx >= 0 && idx < qs.length ? {who: who(idx) + ' · ' + typ(qs[idx]) + ' · ' + qs[idx][1], text: qs[idx][2]} : null;
+  st.querySelector('#gfs').onclick = e => { if (cur()) fullQ(cur().who, cur().text, e.currentTarget, {next: () => { if (idx < qs.length - 1) { idx++; render(); } return cur(); }, prev: () => { if (idx > 0) { idx--; render(); } return cur(); }}); };
+  bindTimers(st); syncTTS(); render();
 }
 const speakItems = n => { const c = C.chapters.find(x => x.n === n); return c.interview.concat(G[n].impulse); };
 

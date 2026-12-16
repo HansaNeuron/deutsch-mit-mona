@@ -268,3 +268,21 @@ body.fsq-open{overflow:hidden}
 .fsq-bar{justify-content:center;flex-wrap:wrap}
 .fsq-bar .btn{min-height:52px;padding:0 22px;font-size:17px}
 .fsq-bar .timer{width:64px;height:64px}
+
+/* Grammatik-Interview: eine große Karte, ein Klick = eine Frage */
+.gfocus{margin:0 0 12px;padding:10px 12px;border-radius:12px;background:var(--bg);border:1px dashed var(--line);font-size:15px}
+.gcard{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:12px;width:100%;min-height:clamp(240px,42vh,420px);padding:22px 18px;border-radius:22px;border:3px solid #b45309;background:var(--card,var(--bg));color:var(--ink);text-align:center;cursor:pointer;box-shadow:0 6px 0 #b4530933;transition:transform .12s}
+.gcard:active{transform:translateY(2px)}
+.gcard .gwho{font:800 14px Nunito,sans-serif;color:var(--muted)}
+.gcard .gtags{display:flex;flex-wrap:wrap;justify-content:center;gap:6px}
+.gtag{padding:3px 10px;border-radius:999px;background:var(--bg);border:1px solid var(--line);font:700 13px "Nunito Sans",sans-serif;color:var(--muted)}
+.gtag.j{background:#18864b;border-color:#18864b;color:#fff}.gtag.w{background:var(--blue);border-color:var(--blue);color:#fff}
+.gcard .gq{font:900 clamp(24px,5.4vw,40px)/1.25 Nunito,sans-serif;text-wrap:balance;overflow-wrap:break-word;hyphens:auto}
+.gcard .gtip{font-size:15px;color:var(--muted);font-style:italic}
+.gcard .gstart{font:800 clamp(20px,4.5vw,30px)/1.35 Nunito,sans-serif;color:var(--muted)}
+.gcard .gstart small{display:block;margin-top:8px;font:400 16px "Nunito Sans",sans-serif}
+.gdots{display:flex;justify-content:center;gap:6px;margin:12px 0}
+.gdots i{width:10px;height:10px;border-radius:50%;background:var(--line)}
+.gdots i.done{background:#b45309;opacity:.5}.gdots i.on{background:#b45309;transform:scale(1.3)}
+.fsq-text.clickable{cursor:pointer}
+.btn:disabled{opacity:.45;cursor:default}

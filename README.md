@@ -16,6 +16,7 @@ A free, static learning website for **Deutsch für den Beruf (B1/B2)** with the 
     - *Zuordnen* – match words to explanations
     - *Satzpuzzle* – put the words of a sentence in order
 - **Spiele** page: pick any chapter and game, good for projecting in class
+- **Grammatik-Interview** (Interview tab and Spiele): 10 questions per chapter on the chapter's grammar (yes/no and W-questions), one big card per click, with full-screen mode
 - **Training** (`#training`), independent of the chapters:
   - *Nomen-Verb-Verbindungen* (`#nvv`) – 60 collocations (30 B1, 30 B2): "Welches Verb?" quiz with meaning and example, matching, flashcards, list
   - *Wortschatz* (`#wortschatz`) – 10 work topics × 10 words for B1 and B2 (200 words) with article, plural and German definition: flashcards, der/die/das trainer, meaning quiz, word list
@@ -67,7 +68,7 @@ python3 -m http.server 8000
 
 ## Audio (read-aloud and listening tasks)
 
-All texts are pre-recorded as MP3 files in `audio/` (about 865 clips), made with the free open-source TTS engine [Piper](https://github.com/rhasspy/piper) and two CC0 voices: **Kerstin (medium)** for Mona and all single texts, **Thorsten (high)** for male speakers in the listening tasks. CC0 means no attribution is required.
+All texts are pre-recorded as MP3 files in `audio/` (about 1,040 clips), made with the free open-source TTS engine [Piper](https://github.com/rhasspy/piper) and two CC0 voices: **Kerstin (medium)** for Mona and all single texts, **Thorsten (high)** for male speakers in the listening tasks. CC0 means no attribution is required.
 
 - `audio/index.json` lists the available clips. Each file is named after a hash of its text (same function in `js/app.js` and `audio-tools/audio-key.js`), so a changed text automatically falls back to the device voice until it is recorded again.
 - To regenerate after changing texts: run `audio-tools` (kept outside the website folder, not needed on GitHub): `node audio-list.js <website-folder> > audio-list.json`, then `python3 generate.py <piper-voices-folder> <website-folder>/audio`. Existing clips are skipped.
