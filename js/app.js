@@ -569,7 +569,7 @@ function renderTraining() {
     card('#nvv', 'NV', 'Nomen-Verb-Verbindungen', T.nvv.length + ' feste Verbindungen wie „eine Entscheidung treffen“ – B1 und B2', '<span class="dot ' + (t.nvv.B1 >= 8 ? 'on' : '') + '">B1: ' + t.nvv.B1 + '/10</span><span class="dot ' + (t.nvv.B2 >= 8 ? 'on' : '') + '">B2: ' + t.nvv.B2 + '/10</span>') +
     card('#wortschatz', 'W', 'Wortschatz-Training', T.ws.length + ' Berufsthemen mit je 10 Wörtern für B1 und B2: Artikel, Bedeutung, Karteikarten', '<span class="dot ' + (wsDone ? 'on' : '') + '">' + wsDone + ' von ' + (T.ws.length * 2) + ' Sets geschafft</span>') +
     card('#pruefung-b1', 'B1', 'Prüfung DTB B1', 'Alle Prüfungsteile zum Üben: Lesen, Hören, Schreiben, Sprachbausteine, Sprechen', '<span class="dot ' + (d1 === b1 ? 'on' : '') + '">' + d1 + ' von ' + b1 + ' Übungen</span>', 'cafe') +
-    card('#pruefung-b2', 'B2', 'Prüfung DTB B2', 'Prüfungstraining auf B2-Niveau mit Forumsbeitrag und Sprachmittlung', '<span class="dot ' + (d2 === b2 ? 'on' : '') + '">' + d2 + ' von ' + b2 + ' Übungen</span>', 'cafe') +
+    card('#pruefung-b2', 'B2', 'Prüfung DTB B2', 'Prüfungstraining auf B2-Niveau mit Forumsbeitrag und Sprachmittlung, dazu E-Mail-Training', '<span class="dot ' + (d2 === b2 ? 'on' : '') + '">' + d2 + ' von ' + b2 + ' Übungen</span>', 'cafe') +
     '</div></section>';
 }
 
@@ -685,6 +685,43 @@ function artikelRun(st, words, finish) {
   ask();
 }
 
+/* E-Mail-Training B2 */
+function renderEmail() {
+  const E = T.email[0], mode = view.mailM || 'redemittel', t = tr(), li = a => '<ul class="tips">' + a.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul>';
+  const steps = E.schritte.filter(s => s.nr), stepName = nr => { const s = steps.find(x => x.nr === nr); return s.nr + '. ' + s.t; };
+  $('#app').innerHTML = band('#pruefung-b2', 'Prüfungstraining B2', 'E-Mail: ' + esc(E.titel), esc(E.info), 'var(--terra)') +
+    '<section class="wrap">' + coach('tablet', 'Eine gute Antwort hat <b>fünf Schritte</b>: entschuldigen, Problem nennen, begründen, Lösung vorschlagen und etwas anbieten.') +
+    '<div class="panel">' + modePick([['redemittel','Redemittel','Sätze und Satzanfänge','var(--blue)','☰'],['muster','Muster-E&#8209;Mail','Alle Schritte im Beispiel','#18864b','✉'],['quiz','Zuordnen','Welcher Schritt ist das?','#7a4fc4','?'],['schreiben','Schreiben','Selbst eine Antwort schreiben','var(--terra)','✎']], mode) +
+    '<div class="stage" id="stage"></div></div></section>';
+  $$('[data-mode]').forEach(b => b.onclick = () => { view.mailM = b.dataset.mode; renderEmail(); });
+  const st = $('#stage');
+  if (mode === 'redemittel') {
+    st.innerHTML = '<p class="note">Die Lücken (…) ergänzen Sie passend zur Situation. Tippen Sie auf einen Schritt, um ihn zu öffnen oder zu schließen.</p>' +
+      E.schritte.map(s => '<details class="mstep"' + (s.nr ? ' open' : '') + '><summary>' + (s.nr ? '<span class="lvl">' + s.nr + '</span>' : '') + '<b>' + esc(s.t) + '</b></summary>' +
+        (s.ganz.length ? '<h4>Ganze Sätze</h4>' + li(s.ganz) : '') + (s.teil.length ? (s.nr ? '<h4>Teilsätze zum Ergänzen</h4>' : '') + li(s.teil) : '') +
+        (s.gruende ? '<h4>Mögliche Gründe</h4><div class="aufbau">' + s.gruende.map(g => '<div class="arow"><div><b>' + esc(g[0]) + '</b></div><p>' + esc(g[1]) + '</p></div>').join('') + '</div>' : '') + '</details>').join('') +
+      '<h3 class="subhead">Tipps von Mona</h3>' + li(E.tipps);
+  } else if (mode === 'muster') {
+    st.innerHTML = '<p class="note">Die Nummern zeigen den Schritt. Beim Schreiben lassen Sie sie natürlich weg.</p><div class="doc mmail">' + E.muster.map(m => '<div class="mrow">' + (m[0] ? '<span class="lvl">' + m[0] + '</span>' : '<span></span>') + '<div>' + (m[0] ? '<small>' + esc(steps.find(s => s.nr === m[0]).t) + '</small>' : '') + '<p>' + esc(m[1]).replace(/\n/g, '<br>') + '</p></div></div>').join('') + '</div><div class="row" style="margin-top:10px">' + sayBtn('id="msay"') + '</div>';
+    st.querySelector('#msay').onclick = e => speak(E.say, e.currentTarget);
+  } else if (mode === 'quiz') {
+    const qs = shuffle(steps.flatMap(s => shuffle(E.quiz.filter(q => q[0] === s.nr)).slice(0, 2))).map(q => ({q: '„' + q[1] + '“', o: [stepName(q[0])].concat(shuffle(steps.filter(s => s.nr !== q[0])).slice(0, 3).map(s => stepName(s.nr))), say: q[1]}));
+    quizRun(st, qs, {again: renderEmail, onEnd: s => { const best = t.mailQ || 0; if (s > best) { addXP((s - best) * 2); t.mailQ = s; save(); } return t.mailQ || 0; }});
+  } else {
+    const k = view.mailA || 0, A = E.aufgaben[k], key = 'mail-' + E.id + '-' + k;
+    st.innerHTML = '<div class="hubbar"><span class="lbl">Situation</span>' + seg('Situation', E.aufgaben.map((a, i) => [String(i), esc(a.titel)]), String(k)) + '</div><p><b>' + esc(A.rolle) + '</b> Lesen Sie die E-Mail und schreiben Sie eine Antwort. Den Grund, die Lösung und das Angebot können Sie frei erfinden.</p>' + paras(A.text) +
+      '<h3 class="subhead">Ihre Antwort</h3><ol class="tips">' + steps.map(s => '<li>' + esc(s.t) + '</li>').join('') + '</ol><details class="voicehelp"><summary>Redemittel anzeigen</summary>' + steps.map(s => '<h4>' + esc(s.nr + '. ' + s.t) + '</h4>' + li(s.teil)).join('') + '</details>' +
+      '<textarea id="wtext" aria-label="Ihre Antwort" style="min-height:260px;margin-top:10px" placeholder="Sehr geehrte …"></textarea><div class="row" style="justify-content:space-between"><span class="note" id="wc"></span><span class="note">Ihr Text bleibt auf diesem Gerät gespeichert.</span></div>' +
+      '<h3 class="subhead">Selbst prüfen</h3><div class="checks">' + E.check.map(c => '<label><input type="checkbox"> ' + esc(c) + '</label>').join('') + '</div><div class="row stretch" style="margin-top:10px"><button class="btn soft" type="button" id="muster">Musterlösung zeigen</button><button class="btn" type="button" id="wdone">' + (t.mail && t.mail[E.id] ? 'Übung erledigt ✓' : 'Übung erledigt') + '</button></div><div class="out" id="mout" hidden></div><p class="note">Die Website korrigiert Texte nicht automatisch. Vergleichen Sie mit der Musterlösung oder zeigen Sie Ihren Text Ihrer Lehrkraft.</p>';
+    st.querySelectorAll('[data-seg]').forEach(b => b.onclick = () => { view.mailA = +b.dataset.seg; renderEmail(); });
+    const ta = $('#wtext'), wc = $('#wc'), count = () => { const w = (ta.value.match(/[A-Za-zÄÖÜäöüß0-9]+/g) || []).length; wc.textContent = w + ' Wörter (Ziel: ca. ' + E.woerter + ')'; wc.style.color = w >= E.woerter ? 'var(--ok)' : ''; };
+    ta.value = drafts[key] || ''; count(); ta.oninput = () => { count(); saveDraft(key, ta.value); };
+    $('#muster').onclick = () => { const o = $('#mout'); o.hidden = !o.hidden; o.textContent = A.muster; $('#muster').textContent = o.hidden ? 'Musterlösung zeigen' : 'Musterlösung ausblenden'; };
+    $('#wdone').onclick = () => { t.mail = t.mail || {}; if (t.mail[E.id]) return; t.mail[E.id] = true; addXP(15); save(); $('#wdone').textContent = 'Übung erledigt ✓'; toast('clap', 'E-Mail geschafft!', '+15 XP'); };
+  }
+  syncTTS();
+}
+
 /* Prüfungsvorbereitung (Reihenfolge und Aufgabenformate wie im Deutsch-Test für den Beruf) */
 const itemCount = m => m.typ === 'zuordnen' ? m.items.length : (m.typ === 'lesen' || m.typ === 'hoeren') ? m.bloecke.reduce((s, b) => s + b.fragen.length, 0) : m.typ === 'notiz' ? 1 + m.felder.length : m.typ === 'luecke' ? (m.luecken || m.antworten).length : m.typ === 'schreiben' ? (m.fragen || []).length + 1 : 0;
 const itemRange = m => { const c = itemCount(m); return !m.nr ? '' : c > 1 ? 'Aufgaben ' + m.nr + '–' + (m.nr + c - 1) : 'Aufgabe ' + m.nr; };
@@ -704,6 +741,7 @@ function renderPruefung(lv) {
     '<div class="panel"><h3>Ablauf der Prüfung</h3><div class="aufbau">' + E.aufbau.map(r => '<div class="arow"><div><b>' + esc(r[0]) + '</b><span class="note">' + esc(r[2]) + '</span></div><p>' + esc(r[1]) + '</p></div>').join('') + '</div>' +
     '<p class="note" style="margin-top:10px">' + esc(E.regeln) + '</p><p class="note">Ablauf und Aufgabenformate nach dem telc-Modelltest. Verbindliche Informationen erhalten Sie bei telc und bei Ihrem Kursträger.</p></div>' +
     '<div class="panel"><h3>Tipps von Mona</h3><ul class="tips">' + E.tipps.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul></div>' +
+    (lv === 'b2' ? '<h2 style="margin:18px 0 10px">E-Mail</h2><div class="grid"><a class="card cafe" href="#email-b2"><span class="num">✉</span><h3>' + esc(T.email[0].titel) + '</h3><p>Redemittel, Muster-E-Mail, Zuordnen und Schreiben</p><div class="dots"><span class="dot ' + (tr().mail && tr().mail[T.email[0].id] ? 'on' : '') + '">' + (tr().mail && tr().mail[T.email[0].id] ? 'Geschafft' : 'Offen') + '</span></div></a></div>' : '') +
     '<h2 style="margin:18px 0 4px">Übungen in Prüfungsreihenfolge</h2>' + cards +
     '<p class="note" style="margin-top:16px">Alle Übungen sind eigene Aufgaben im Stil der Prüfung, keine Original-Prüfungsaufgaben.</p></section>';
 }
@@ -932,6 +970,7 @@ function route() {
   else if (h === 'nvv') { $('#navTraining').setAttribute('aria-current', 'page'); renderNVV(); }
   else if (h === 'wortschatz') { $('#navTraining').setAttribute('aria-current', 'page'); renderWS(); }
   else if ((m = h.match(/^pruefung-(b1|b2)(?:-(\d+))?$/))) { $('#navTraining').setAttribute('aria-current', 'page'); if (m[2]) renderModul(m[1], +m[2]); else renderPruefung(m[1]); }
+  else if (h === 'email-b2') { $('#navTraining').setAttribute('aria-current', 'page'); renderEmail(); }
   else if (h === 'spiele') { $('#navSpiele').setAttribute('aria-current', 'page'); renderHub(); }
   else { $('#navStart').setAttribute('aria-current', 'page'); renderStart(); }
   syncTTS(); scrollTo(0, 0);

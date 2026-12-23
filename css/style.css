@@ -312,3 +312,16 @@ body.fsq-open{overflow:hidden}
 .fword.bad{border-bottom-color:var(--bad);color:var(--bad);text-decoration:line-through}
 .fword.good{border-bottom-color:var(--ok);color:var(--ok)}
 @media(min-width:600px){#fo{grid-template-columns:repeat(3,minmax(0,1fr))}#fo .opt{text-align:center}}
+
+/* E-Mail-Training */
+.mstep{border:2px solid var(--line);border-radius:14px;background:var(--bg);padding:4px 14px;margin-bottom:10px}
+.mstep summary{display:flex;align-items:center;gap:10px;min-height:48px;cursor:pointer;list-style:none;font-size:17px}
+.mstep summary::-webkit-details-marker{display:none}
+.mstep summary::after{content:"+";margin-left:auto;font:900 22px Nunito,sans-serif;color:var(--muted)}
+.mstep[open] summary::after{content:"–"}
+.mstep h4,.voicehelp h4{margin:10px 0 2px;font-size:15px;color:var(--muted)}
+.mstep .tips,.mstep .aufbau{margin-bottom:10px}
+.mrow{display:grid;grid-template-columns:34px minmax(0,1fr);gap:10px;margin-bottom:12px}
+.mrow small{color:var(--muted);font-weight:700}
+.mrow p{margin:0}
+@media(max-width:420px){.hubbar .seg button{min-width:0;padding:6px 10px;font-size:14px}}

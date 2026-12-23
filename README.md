@@ -23,6 +23,7 @@ A free, static learning website for **Deutsch für den Beruf (B1/B2)** with the 
   - *Nomen-Verb-Verbindungen* (`#nvv`) – 60 collocations (30 B1, 30 B2): "Welches Verb?" quiz with meaning and example, matching, flashcards, list
   - *Wortschatz* (`#wortschatz`) – 10 work topics × 10 words for B1 and B2 (200 words) with article, plural and German definition: flashcards, der/die/das trainer, meaning quiz, word list
   - *Prüfungstraining DTB B1* (`#pruefung-b1`, 13 parts, items 1–52) and *DTB B2* (`#pruefung-b2`, 14 parts, items 1–58): every part in the official order and format of the telc model tests (Lesen Teil 1–4 → Lesen und Schreiben → Hören Teil 1–4 → Hören und Schreiben → Sprachbausteine → Schreiben → Sprechen), with the official item numbers. Listening texts can be played once, as in the exam (B1 Hören und Schreiben: twice), and unlock after answering; dialogues use two voices if the device has them. Writing tasks have a word counter, self-check and model answer (no automatic marking). All tasks are original practice material, not real exam items.
+  - *E-Mail* (`#email-b2`, on the B2 page): answering a customer complaint in five steps – useful phrases, annotated model e-mail, "which step?" quiz and three writing tasks with model answers
 - Points (XP), career ladder and badges, saved in the browser (`localStorage`)
 - **Backup code** (`#sichern`): learners move their progress to another phone or browser with a short code (copy, share or type it in). No server involved; importing keeps the better result from both devices.
 
@@ -53,7 +54,7 @@ A free, static learning website for **Deutsch für den Beruf (B1/B2)** with the 
 
 - `js/content.js` – chapters: reading texts, questions, interview questions, role plays, Café Talks
 - `js/games.js` – games per chapter: `quiz` (index `a` = correct option, options are shuffled automatically), `paare`, `saetze`, `impulse`, plus `BOXEN` (12 yes/no and W-questions per chapter for Box öffnen) `AUFGABEN` (12 speaking tasks per chapter for Sprechaufgaben) and `FEHLER` (8 per chapter: `["Satz mit {wrong|right|option|option}", "explanation"]`)
-- `js/training.js` – `nvv` (level, noun, correct verb, wrong verbs, meaning, example), `ws` (topics with `b1`/`b2` word lists: article, word, plural, definition), `pruefung` (B1/B2 exam overview, tips and tasks)
+- `js/training.js` – `nvv` (level, noun, correct verb, wrong verbs, meaning, example), `ws` (topics with `b1`/`b2` word lists: article, word, plural, definition), `pruefung` (B1/B2 exam overview, tips and tasks), `email` (e-mail training: `schritte`, `muster`, `quiz`, `aufgaben`)
 - After changing any file, raise `VERSION` in `sw.js`. Pages, scripts and styles are always loaded fresh from the network first (the cache is only used offline), and the page reloads itself once when a new version takes over, so old and new files are never mixed.
 
 ## Test locally
@@ -70,7 +71,7 @@ python3 -m http.server 8000
 
 ## Audio (read-aloud and listening tasks)
 
-All texts are pre-recorded as MP3 files in `audio/` (about 1,400 clips), made with the free open-source TTS engine [Piper](https://github.com/rhasspy/piper) and two CC0 voices: **Kerstin (medium)** for Mona and all single texts, **Thorsten (high)** for male speakers in the listening tasks. CC0 means no attribution is required.
+All texts are pre-recorded as MP3 files in `audio/` (about 1,420 clips), made with the free open-source TTS engine [Piper](https://github.com/rhasspy/piper) and two CC0 voices: **Kerstin (medium)** for Mona and all single texts, **Thorsten (high)** for male speakers in the listening tasks. CC0 means no attribution is required.
 
 - `audio/index.json` lists the available clips. Each file is named after a hash of its text (same function in `js/app.js` and `audio-tools/audio-key.js`), so a changed text automatically falls back to the device voice until it is recorded again.
 - To regenerate after changing texts: run `audio-tools` (kept outside the website folder, not needed on GitHub): `node audio-list.js <website-folder> > audio-list.json`, then `python3 generate.py <piper-voices-folder> <website-folder>/audio`. Existing clips are skipped.
