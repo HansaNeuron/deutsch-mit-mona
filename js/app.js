@@ -134,7 +134,7 @@ const fsBtn = attr => '<button class="btn soft fsbtn" type="button" ' + attr + '
 function fullQ(who, text, opener, nav) {
   const ov = document.createElement('div'); let cur = {who, text};
   ov.className = 'fsq'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true'); ov.setAttribute('aria-label', 'Frage im Vollbild');
-  ov.innerHTML = '<div class="fsq-who"></div><div class="fsq-text"></div><div class="row fsq-bar">' + (nav ? '<button class="btn soft" type="button" data-fsprev>← Zurück</button>' : '') + timerBtn(90, 'Timer starten') + sayBtn('data-fssay') + (nav ? '<button class="btn" type="button" data-fsnext>Nächste Frage →</button>' : '') + '<button class="btn soft" type="button" data-fsclose>Schließen ✕</button></div>';
+  ov.innerHTML = '<div class="fsq-who"></div><div class="fsq-text"></div><div class="row fsq-bar">' + (nav ? '<button class="btn soft" type="button" data-fsprev>← Zurück</button>' : '') + timerBtn(90, 'Timer starten') + sayBtn('data-fssay') + (nav ? '<button class="btn" type="button" data-fsnext>' + (nav.label || 'Nächste Frage') + ' →</button>' : '') + '<button class="btn soft" type="button" data-fsclose>Schließen ✕</button></div>';
   document.body.appendChild(ov); document.body.classList.add('fsq-open');
   const fit = () => { const t = ov.querySelector('.fsq-text'); let size = Math.min(innerWidth / 11, innerHeight / 6.5, 96); t.style.fontSize = size + 'px'; while (size > 20 && t.scrollHeight > t.clientHeight + 2) { size -= 2; t.style.fontSize = size + 'px'; } };
   const show = x => { if (!x) return; cur = x; if (speakingBtn && ov.contains(speakingBtn)) stopAll(null); ov.querySelector('.fsq-who').textContent = x.who; ov.querySelector('.fsq-text').textContent = x.text; fit(); };
@@ -282,7 +282,7 @@ function tabRolle(c) {
 }
 
 function tabSpiele(c) {
-  $('#tabbody').innerHTML = coach('point', 'Spiele zum Kapitel: Drehen Sie das Glücksrad für Interviewfragen, öffnen Sie Boxen oder üben Sie Grammatik und Wortschatz.') + '<div class="panel" id="gamesRoot"></div>';
+  $('#tabbody').innerHTML = coach('point', 'Spiele zum Kapitel: Drehen Sie das Glücksrad für Interviewfragen, öffnen Sie Boxen, lösen Sie Sprechaufgaben oder üben Sie Grammatik und Wortschatz.') + '<div class="panel" id="gamesRoot"></div>';
   renderGames($('#gamesRoot'), c.n, view.game || 'rad');
 }
 
@@ -302,18 +302,20 @@ function renderCafe(id) {
 /* ---------- Spiele (im Stil von Wordwall) ---------- */
 const GAMEDEF = [
   ['rad','Glücksrad','Zufällige Interviewfrage','var(--terra)','↻'],
-  ['box','Box öffnen','12 Überraschungskarten','var(--navy)','?'],
+  ['box','Box öffnen','12 Überraschungsfragen','var(--navy)','?'],
   ['quiz','Quiz','5 Fragen mit Zeit','var(--blue)','!'],
   ['match','Zuordnen','Wort und Erklärung','#7a4fc4','≡'],
   ['puzzle','Satzpuzzle','Wörter ordnen','#18864b','Aa'],
-  ['gint','Grammatik-Interview','10 Fragen zur Lektion','#b45309','G']
+  ['fehler','Fehler finden','8 Sätze korrigieren','#be123c','✗'],
+  ['gint','Grammatik-Interview','10 Fragen zur Lektion','#b45309','G'],
+  ['aufg','Sprech&shy;aufgaben','Erzählen, überzeugen, spielen','#0f766e','✎']
 ];
 function renderGames(root, n, game) {
   view.game = game;
   root.innerHTML = '<div class="gpick" role="group" aria-label="Spiel wählen">' + GAMEDEF.map(g => '<button class="gtile" type="button" data-game="' + g[0] + '" aria-pressed="' + (g[0] === game) + '"><span class="ico" style="background:' + g[3] + '">' + g[4] + '</span><b>' + g[1] + '</b><span>' + g[2] + '</span></button>').join('') + '</div><div class="stage" id="stage"></div>';
   root.querySelectorAll('[data-game]').forEach(b => b.onclick = () => renderGames(root, n, b.dataset.game));
   const st = root.querySelector('#stage');
-  ({rad: gameRad, box: gameBox, quiz: gameQuiz, match: gameMatch, puzzle: gamePuzzle, gint: gameGInt})[game](st, n);
+  ({rad: gameRad, box: gameBox, quiz: gameQuiz, match: gameMatch, puzzle: gamePuzzle, gint: gameGInt, aufg: gameAufg, fehler: gameFehler})[game](st, n);
 }
 /* Grammatik-Interview: 10 Fragen zur Grammatik der Lektion, eine Karte pro Klick */
 function gameGInt(st, n) {
@@ -375,10 +377,36 @@ function gameRad(st, n) {
   st.querySelector('#rreset').onclick = () => gameRad(st, n);
 }
 
-const boxType = t => /^Würden|^Wären/.test(t) ? 'Entweder – oder' : /^(Spielen Sie|Prüfungstraining)/.test(t) ? 'Rollenspiel' : /^Tabu:/.test(t) ? 'Tabu – Ihr Partner rät das Wort' : /^Erzählen/.test(t) ? 'Erzählen' : /^Überzeugen/.test(t) ? 'Überzeugen' : /^(Stellen Sie sich vor|Wenn Sie zaubern)/.test(t) ? 'Fantasie' : 'Sprechkarte';
+/* Sprechaufgaben: Erzählen, Überzeugen, Rollenspiel, Tabu … – eine Karte pro Klick, zufällige Reihenfolge */
+const taskType = t => /^Würden|^Wären/.test(t) ? 'Entweder – oder' : /^(Spielen Sie|Prüfungstraining)/.test(t) ? 'Rollenspiel' : /^Tabu:/.test(t) ? 'Tabu – Ihr Partner rät das Wort' : /^Erzählen/.test(t) ? 'Erzählen' : /^Überzeugen/.test(t) ? 'Überzeugen' : /^(Stellen Sie sich vor|Wenn Sie zaubern)/.test(t) ? 'Fantasie' : 'Sprechkarte';
+function gameAufg(st, n) {
+  const items = shuffle(window.AUFGABEN[n]); let idx = 0;
+  st.innerHTML = '<p class="note">12 Sprechaufgaben: Erzählen, Überzeugen, Rollenspiel, Tabu und mehr. Lösen Sie die Aufgabe, danach ist Ihr Partner mit der nächsten Karte dran.</p>' +
+    '<button class="gcard task" type="button" id="acard" aria-live="polite"><span class="gwho"></span><span class="gtags"><span class="gtag"></span></span><span class="gq"></span></button>' +
+    '<div class="gdots" aria-hidden="true">' + items.map((_, i) => '<i data-d="' + i + '"></i>').join('') + '</div>' +
+    '<div class="row stretch"><button class="btn soft" type="button" id="aprev">← Zurück</button><button class="btn" type="button" id="anext">Nächste Aufgabe →</button></div>' +
+    '<div class="row" style="margin-top:10px">' + timerBtn(90, 'Timer starten') + sayBtn('id="asay"') + fsBtn('id="afs"') + '<button class="btn soft" type="button" id="areset">Neu mischen</button></div>';
+  const card = st.querySelector('#acard'), who = () => 'Aufgabe ' + (idx + 1) + ' von ' + items.length;
+  const render = () => {
+    card.querySelector('.gwho').textContent = who(); card.querySelector('.gtag').textContent = taskType(items[idx]); card.querySelector('.gq').textContent = items[idx];
+    st.querySelectorAll('[data-d]').forEach(d => { const k = +d.dataset.d; d.className = k < idx ? 'done' : k === idx ? 'on' : ''; });
+    st.querySelector('#aprev').disabled = idx === 0; st.querySelector('#anext').disabled = idx === items.length - 1;
+  };
+  const go = d => { const k = Math.max(0, Math.min(items.length - 1, idx + d)); if (k === idx) return; if (speakingBtn === st.querySelector('#asay')) stopAll(null); idx = k; render(); };
+  const cur = () => ({who: who() + ' · ' + taskType(items[idx]), text: items[idx]});
+  card.onclick = () => go(1);
+  st.querySelector('#anext').onclick = () => go(1);
+  st.querySelector('#aprev').onclick = () => go(-1);
+  st.querySelector('#areset').onclick = () => gameAufg(st, n);
+  st.querySelector('#asay').onclick = e => speak(items[idx], e.currentTarget);
+  st.querySelector('#afs').onclick = e => fullQ(cur().who, cur().text, e.currentTarget, {label: 'Nächste Aufgabe', next: () => { go(1); return cur(); }, prev: () => { go(-1); return cur(); }});
+  bindTimers(st); syncTTS(); render();
+}
+
+const boxType = t => /^((An|Mit|Zu|In|Für|Von|Bei) )?(we[rnm]|was|wann|warum|wie|wo|wo(hin|her|rauf|rüber|für|bei|mit|von)|welche[rsnm]?)\b/i.test(t) ? 'W-Frage' : 'Ja-/Nein-Frage';
 function gameBox(st, n) {
   const items = shuffle(window.BOXEN && window.BOXEN[n] ? window.BOXEN[n] : speakItems(n));
-  st.innerHTML = '<p class="note">12 Überraschungskarten: Entweder – oder, Rollenspiel, Tabu, Erzählen und mehr. Tippen Sie auf eine Box und lösen Sie die Aufgabe. Danach ist Ihr Partner dran.</p><div class="boxes">' + items.map((_, i) => '<button class="box" type="button" data-b="' + i + '">' + (i + 1) + '</button>').join('') + '</div><div id="bres"></div><div class="row stretch" style="margin-top:12px"><button class="btn soft" type="button" id="breset">Neu mischen</button></div>';
+  st.innerHTML = '<p class="note">12 Überraschungsfragen: Ja-/Nein-Fragen und W-Fragen für alle, mit oder ohne Berufserfahrung. Tippen Sie auf eine Box und beantworten Sie die Frage. Danach ist Ihr Partner dran.</p><div class="boxes">' + items.map((_, i) => '<button class="box" type="button" data-b="' + i + '">' + (i + 1) + '</button>').join('') + '</div><div id="bres"></div><div class="row stretch" style="margin-top:12px"><button class="btn soft" type="button" id="breset">Neu mischen</button></div>';
   st.querySelectorAll('.box').forEach(b => b.onclick = () => {
     const i = +b.dataset.b; b.classList.add('open'); b.textContent = '✓';
     const who = 'Box ' + (i + 1) + ' · ' + boxType(items[i]);
@@ -466,11 +494,53 @@ function gamePuzzle(st, n, idx) {
   st.querySelector('#pnext').onclick = () => gamePuzzle(st, n, (idx + 1) % list.length);
 }
 
+/* Fehler finden: falsches Wort antippen, richtige Form wählen, Erklärung lesen */
+const parseFehler = x => { const m = x[0].match(/^(.*?)\{([^}]+)\}(.*)$/), o = m[2].split('|'), pre = m[1].trim(), rest = m[3].match(/^(\S*)\s*(.*)$/); const a = pre ? pre.split(' ') : [], b = rest[2] ? rest[2].split(' ') : []; return {words: a.concat(o[0] + rest[1], b), pos: a.length, end: rest[1], wrong: o[0], right: o[1], opts: o.slice(1), satz: m[1] + o[1] + m[3], tipp: x[1]}; };
+function gameFehler(st, n) {
+  const qs = shuffle(window.FEHLER[n].map(parseFehler)), N = qs.length; let i = 0, score = 0;
+  const ask = () => {
+    const q = qs[i]; let miss = 0, found = false;
+    st.innerHTML = '<div class="row" style="justify-content:space-between"><span class="who">Satz ' + (i + 1) + ' von ' + N + '</span><span class="who" id="fscore">Punkte: ' + score + '</span></div><p class="note" id="fnote">Ein Wort ist falsch. Tippen Sie es an.</p><div class="answer fsatz" id="fs"></div><div class="opts" id="fo"></div><div class="fb" id="ffb" aria-live="polite"></div><div class="row stretch" id="fnav" style="margin-top:12px"></div>';
+    const box = st.querySelector('#fs'), fb = st.querySelector('#ffb'), say = (c, t) => { fb.className = 'fb ' + c; fb.textContent = t; };
+    q.words.forEach((w, k) => { const b = document.createElement('button'); b.className = 'fword'; b.type = 'button'; b.textContent = w; b.onclick = () => tap(k, b); box.appendChild(b); });
+    const tap = (k, b) => {
+      if (found) return;
+      if (k === q.pos) return step2(miss ? 'Gefunden!' : 'Genau, hier ist der Fehler!', 'ok');
+      miss++; b.disabled = true; b.classList.add('nope');
+      if (miss >= 2) step2('Der Fehler ist hier: „' + q.wrong + '“.', 'no'); else say('no', 'Nein, der Fehler ist an einer anderen Stelle. Sie haben noch einen Versuch.');
+    };
+    const step2 = (txt, cls) => {
+      found = true; say(cls, txt); const w = box.children[q.pos]; w.classList.add('bad'); [...box.children].forEach(b => b.disabled = true);
+      st.querySelector('#fnote').textContent = 'Welches Wort ist richtig?';
+      const fo = st.querySelector('#fo');
+      shuffle(q.opts).forEach(o => { const b = document.createElement('button'); b.className = 'opt'; b.type = 'button'; b.textContent = o; b.onclick = () => pick(o, b); fo.appendChild(b); });
+      fo.firstChild.focus({preventScroll: true});
+    };
+    const pick = (o, b) => {
+      const ok = o === q.right, point = ok && miss < 2; if (point) score++;
+      st.querySelectorAll('#fo .opt').forEach(x => { x.disabled = true; if (x.textContent === q.right) x.classList.add('right'); }); if (!ok) b.classList.add('wrong');
+      const w = box.children[q.pos]; w.classList.remove('bad'); w.classList.add('good'); w.textContent = q.right + q.end;
+      st.querySelector('#fscore').textContent = 'Punkte: ' + score; st.querySelector('#fnote').textContent = 'So ist der Satz richtig:';
+      say(ok ? 'ok' : 'no', (ok ? 'Richtig! ' : 'Leider falsch. Richtig ist „' + q.right + '“. ') + q.tipp);
+      st.querySelector('#fnav').innerHTML = sayBtn('id="fsay"') + '<button class="btn" type="button" id="fnext">' + (i + 1 < N ? 'Nächster Satz →' : 'Ergebnis zeigen') + '</button>';
+      st.querySelector('#fsay').onclick = e => speak(q.satz, e.currentTarget); syncTTS();
+      const nx = st.querySelector('#fnext'); nx.onclick = () => { if (speakingBtn === st.querySelector('#fsay')) stopAll(null); i++; i < N ? ask() : end(); }; nx.focus({preventScroll: true});
+      st.querySelector('#fnav').scrollIntoView({behavior: 'smooth', block: 'nearest'});
+    };
+  };
+  const end = () => {
+    const g = gp(n), best = g.fehler || 0; if (score > best) { addXP((score - best) * 3); g.fehler = score; save(); }
+    st.innerHTML = coach(score >= N - 2 ? 'clap' : 'think', '<div class="score">' + score + ' von ' + N + '</div>' + (score >= N - 2 ? 'Sehr gut! Sie haben ein gutes Auge für Fehler.' : 'Noch einmal? Mit jedem Versuch wird es leichter.') + '<div class="note">Ihr Rekord: ' + (gp(n).fehler || 0) + ' von ' + N + '</div><div class="row" style="margin-top:10px"><button class="btn" type="button" id="fagain">Nochmal spielen</button></div>');
+    st.querySelector('#fagain').onclick = () => gameFehler(st, n);
+  };
+  ask();
+}
+
 /* ---------- Spiele-Seite ---------- */
 function renderHub() {
   const n = view.hubCh || 1;
-  $('#app').innerHTML = '<section class="band"><div class="wrap" style="padding-bottom:18px"><a class="back" href="#start">← Alle Missionen</a><h1>Spiele</h1><p class="themen">Glücksrad, Boxen, Quiz, Zuordnen und Satzpuzzle zu jedem Kapitel – ideal für den Unterricht am Beamer oder zu zweit am Handy.</p></div></section>' +
-    '<section class="wrap">' + coachScene('tutor', 'Mona übt mit einer Lernenden', 'Wählen Sie ein Kapitel und ein Spiel. Glücksrad und Boxen sind für Partnerinterviews, die anderen Spiele für Grammatik und Wortschatz.') +
+  $('#app').innerHTML = '<section class="band"><div class="wrap" style="padding-bottom:18px"><a class="back" href="#start">← Alle Missionen</a><h1>Spiele</h1><p class="themen">Glücksrad, Boxen, Sprechaufgaben, Quiz, Zuordnen, Satzpuzzle und Fehler finden zu jedem Kapitel – ideal für den Unterricht am Beamer oder zu zweit am Handy.</p></div></section>' +
+    '<section class="wrap">' + coachScene('tutor', 'Mona übt mit einer Lernenden', 'Wählen Sie ein Kapitel und ein Spiel. Glücksrad, Boxen und Sprechaufgaben sind zum Sprechen zu zweit, die anderen Spiele für Grammatik und Wortschatz.') +
     '<div class="panel"><div class="hubbar"><label for="hubsel">Kapitel</label><select id="hubsel">' + C.chapters.map(c => '<option value="' + c.n + '"' + (c.n === n ? ' selected' : '') + '>' + c.n + ' · ' + esc(c.title) + '</option>').join('') + '</select></div><div id="hubGames"></div></div></section>';
   $('#hubsel').onchange = e => { view.hubCh = +e.target.value; renderGames($('#hubGames'), view.hubCh, view.game || 'rad'); syncTTS(); };
   renderGames($('#hubGames'), n, view.game || 'rad');

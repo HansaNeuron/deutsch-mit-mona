@@ -11,10 +11,12 @@ A free, static learning website for **Deutsch für den Beruf (B1/B2)** with the 
   - **Rollenspiel** – role cards for person A and B, 5-minute timer, self-check list
   - **Spiele** (Wordwall-style)
     - *Glücksrad* – spin for a random interview question or speaking prompt
-    - *Box öffnen* – 12 mystery boxes with their own playful speaking cards (would-you-rather, role-play, Tabu, 30-second stories) – no overlap with Glücksrad
+    - *Box öffnen* – 12 mystery boxes with short questions: only yes/no and W-questions, no subordinate clauses, answerable with or without work experience – no overlap with Glücksrad
+    - *Sprechaufgaben* – 12 speaking tasks, one card per click (tell a story, persuade, role-play, Tabu, would-you-rather)
     - *Quiz* – 5 timed grammar/vocabulary questions
     - *Zuordnen* – match words to explanations
     - *Satzpuzzle* – put the words of a sentence in order
+    - *Fehler finden* – 8 sentences with exactly one wrong word: tap it, choose the correct form, read a short explanation
 - **Spiele** page: pick any chapter and game, good for projecting in class
 - **Grammatik-Interview** (Interview tab and Spiele): 10 questions per chapter on the chapter's grammar (yes/no and W-questions), one big card per click, with full-screen mode
 - **Training** (`#training`), independent of the chapters:
@@ -50,7 +52,7 @@ A free, static learning website for **Deutsch für den Beruf (B1/B2)** with the 
 ## Editing content
 
 - `js/content.js` – chapters: reading texts, questions, interview questions, role plays, Café Talks
-- `js/games.js` – games per chapter: `quiz` (index `a` = correct option, options are shuffled automatically), `paare`, `saetze`, `impulse`, plus `BOXEN` (12 speaking cards per chapter for Box öffnen)
+- `js/games.js` – games per chapter: `quiz` (index `a` = correct option, options are shuffled automatically), `paare`, `saetze`, `impulse`, plus `BOXEN` (12 yes/no and W-questions per chapter for Box öffnen) `AUFGABEN` (12 speaking tasks per chapter for Sprechaufgaben) and `FEHLER` (8 per chapter: `["Satz mit {wrong|right|option|option}", "explanation"]`)
 - `js/training.js` – `nvv` (level, noun, correct verb, wrong verbs, meaning, example), `ws` (topics with `b1`/`b2` word lists: article, word, plural, definition), `pruefung` (B1/B2 exam overview, tips and tasks)
 - After changing any file, raise `VERSION` in `sw.js`. Pages, scripts and styles are always loaded fresh from the network first (the cache is only used offline), and the page reloads itself once when a new version takes over, so old and new files are never mixed.
 
@@ -68,7 +70,7 @@ python3 -m http.server 8000
 
 ## Audio (read-aloud and listening tasks)
 
-All texts are pre-recorded as MP3 files in `audio/` (about 1,040 clips), made with the free open-source TTS engine [Piper](https://github.com/rhasspy/piper) and two CC0 voices: **Kerstin (medium)** for Mona and all single texts, **Thorsten (high)** for male speakers in the listening tasks. CC0 means no attribution is required.
+All texts are pre-recorded as MP3 files in `audio/` (about 1,400 clips), made with the free open-source TTS engine [Piper](https://github.com/rhasspy/piper) and two CC0 voices: **Kerstin (medium)** for Mona and all single texts, **Thorsten (high)** for male speakers in the listening tasks. CC0 means no attribution is required.
 
 - `audio/index.json` lists the available clips. Each file is named after a hash of its text (same function in `js/app.js` and `audio-tools/audio-key.js`), so a changed text automatically falls back to the device voice until it is recorded again.
 - To regenerate after changing texts: run `audio-tools` (kept outside the website folder, not needed on GitHub): `node audio-list.js <website-folder> > audio-list.json`, then `python3 generate.py <piper-voices-folder> <website-folder>/audio`. Existing clips are skipped.
