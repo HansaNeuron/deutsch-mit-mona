@@ -548,7 +548,7 @@ function renderHub() {
 
 /* ---------- Training: Nomen-Verb-Verbindungen, Wortschatz, Prüfung ---------- */
 const T = window.TRAINING;
-const tr = () => { P.tr = P.tr || {}; P.tr.nvv = P.tr.nvv || {B1:0, B2:0}; P.tr.ws = P.tr.ws || {}; if (P.tr.prv !== 2) { P.tr.pr = {b1:{}, b2:{}}; P.tr.prv = 2; } P.tr.pr = P.tr.pr || {b1:{}, b2:{}}; P.tr.pr.b1 = P.tr.pr.b1 || {}; P.tr.pr.b2 = P.tr.pr.b2 || {}; return P.tr; };
+const tr = () => { P.tr = P.tr || {}; P.tr.nvv = P.tr.nvv || {B1:0, B2:0}; if (P.tr.nvvv !== 2) { P.tr.nvv.B2 = 0; P.tr.nvvv = 2; } P.tr.ws = P.tr.ws || {}; if (P.tr.prv !== 2) { P.tr.pr = {b1:{}, b2:{}}; P.tr.prv = 2; } P.tr.pr = P.tr.pr || {b1:{}, b2:{}}; P.tr.pr.b1 = P.tr.pr.b1 || {}; P.tr.pr.b2 = P.tr.pr.b2 || {}; return P.tr; };
 const DKEY = 'mona-drafts-v1';
 const drafts = (() => { try { return JSON.parse(localStorage.getItem(DKEY)) || {}; } catch (e) { return {}; } })();
 const saveDraft = (k, v) => { drafts[k] = v; try { localStorage.setItem(DKEY, JSON.stringify(drafts)); } catch (e) {} };
@@ -566,7 +566,7 @@ function renderTraining() {
   $('#app').innerHTML = band('#start', 'Alle Missionen', 'Training und Prüfung', 'Wortschatz festigen und gezielt auf den Deutsch-Test für den Beruf B1 und B2 vorbereiten.') +
     '<section class="wrap">' + coach('point', 'Hier trainieren Sie unabhängig von den Kapiteln. Tipp: Jeden Tag 10 Minuten Nomen-Verb-Verbindungen oder Wortschatz – und vor der Prüfung die Prüfungsteile einmal komplett durchspielen.') +
     '<div class="grid">' +
-    card('#nvv', 'NV', 'Nomen-Verb-Verbindungen', T.nvv.length + ' feste Verbindungen wie „eine Entscheidung treffen“ – B1 und B2', '<span class="dot ' + (t.nvv.B1 >= 8 ? 'on' : '') + '">B1: ' + t.nvv.B1 + '/10</span><span class="dot ' + (t.nvv.B2 >= 8 ? 'on' : '') + '">B2: ' + t.nvv.B2 + '/10</span>') +
+    card('#nvv', 'NV', 'Nomen-Verb-Verbindungen', T.nvv.length + ' feste Verbindungen wie „eine Entscheidung treffen“ – B1 und B2', '<span class="dot ' + (t.nvv.B1 >= 8 ? 'on' : '') + '">B1: ' + t.nvv.B1 + '/10</span><span class="dot ' + (t.nvv.B2 >= 24 ? 'on' : '') + '">B2: ' + t.nvv.B2 + '/' + nvvCount('B2', T.nvv.filter(x => x[0] === 'B2')) + '</span>') +
     card('#wortschatz', 'W', 'Wortschatz-Training', T.ws.length + ' Berufsthemen mit je 10 Wörtern für B1 und B2: Artikel, Bedeutung, Karteikarten', '<span class="dot ' + (wsDone ? 'on' : '') + '">' + wsDone + ' von ' + (T.ws.length * 2) + ' Sets geschafft</span>') +
     card('#pruefung-b1', 'B1', 'Prüfung DTB B1', 'Alle Prüfungsteile zum Üben: Lesen, Hören, Schreiben, Sprachbausteine, Sprechen', '<span class="dot ' + (d1 === b1 ? 'on' : '') + '">' + d1 + ' von ' + b1 + ' Übungen</span>', 'cafe') +
     card('#pruefung-b2', 'B2', 'Prüfung DTB B2', 'Prüfungstraining auf B2-Niveau mit Forumsbeitrag und Sprachmittlung, dazu E-Mail-Training', '<span class="dot ' + (d2 === b2 ? 'on' : '') + '">' + d2 + ' von ' + b2 + ' Übungen</span>', 'cafe') +
@@ -586,7 +586,7 @@ function quizRun(st, qs, opts) {
       const k = +b.dataset.k, ok = o[k].ok; if (ok) score++;
       st.querySelectorAll('[data-k]').forEach(x => { const kk = +x.dataset.k; if (o[kk].ok) x.classList.add('right'); else if (kk === k) x.classList.add('wrong'); });
       st.querySelector('#tfb').innerHTML = '<div class="fb ' + (ok ? 'ok' : 'no') + '">' + (ok ? 'Richtig!' : 'Leider falsch.') + '</div>' + (q.info ? '<div class="out" id="tinfo"></div>' : '') + '<div class="row" style="margin-top:10px"><button class="btn" type="button" id="tnext">' + (i + 1 < qs.length ? 'Weiter' : 'Ergebnis') + '</button>' + (q.say ? sayBtn('id="tsay"') : '') + '</div>';
-      if (q.info) st.querySelector('#tinfo').textContent = q.info;
+      if (q.info) { const ti = st.querySelector('#tinfo'); if (q.infoHtml) ti.innerHTML = q.infoHtml; else ti.textContent = q.info; }
       if (q.say) st.querySelector('#tsay').onclick = e => speak(q.say, e.currentTarget);
       syncTTS(); st.querySelector('#tnext').onclick = () => { i++; ask(); }; st.querySelector('#tnext').focus();
     }; });
@@ -598,15 +598,17 @@ function quizRun(st, qs, opts) {
   };
   ask();
 }
-function matchRun(st, pairs, again) {
+function matchRun(st, pairs, again, infos) {
   const L = shuffle(pairs.map((p, i) => ({t: p[0], i}))), R = shuffle(pairs.map((p, i) => ({t: p[1], i})));
   let sel = null, found = 0, errors = 0;
-  st.innerHTML = '<p class="note">Tippen Sie links eine Verbindung oder ein Wort, dann rechts die passende Bedeutung.</p><div class="match"><div class="mcol">' + L.map(x => '<button class="mitem" type="button" data-side="l" data-i="' + x.i + '">' + esc(x.t) + '</button>').join('') + '</div><div class="mcol">' + R.map(x => '<button class="mitem" type="button" data-side="r" data-i="' + x.i + '">' + esc(x.t) + '</button>').join('') + '</div></div><div id="mres"></div>';
+  st.innerHTML = '<p class="note">Tippen Sie links eine Verbindung oder ein Wort, dann rechts die passende Bedeutung.</p><div class="match"><div class="mcol">' + L.map(x => '<button class="mitem" type="button" data-side="l" data-i="' + x.i + '">' + esc(x.t) + '</button>').join('') + '</div><div class="mcol">' + R.map(x => '<button class="mitem" type="button" data-side="r" data-i="' + x.i + '">' + esc(x.t) + '</button>').join('') + '</div></div><div id="mres"></div>' + (infos ? '<div id="minfo" class="minfo" aria-live="polite"></div>' : '');
   st.querySelectorAll('.mitem').forEach(b => b.onclick = () => {
     if (b.classList.contains('done')) return;
     if (!sel || sel.dataset.side === b.dataset.side) { if (sel) sel.classList.remove('sel'); sel = b; b.classList.add('sel'); return; }
     if (sel.dataset.i === b.dataset.i) {
-      sel.classList.remove('sel'); sel.classList.add('done'); b.classList.add('done'); sel = null;
+      sel.classList.remove('sel'); sel.classList.add('done'); b.classList.add('done');
+      if (infos) { const box = document.createElement('div'); box.className = 'out mi'; box.innerHTML = infos[+sel.dataset.i]; st.querySelector('#minfo').prepend(box); }
+      sel = null;
       if (++found === pairs.length) { addXP(5); st.querySelector('#mres').innerHTML = '<div class="result"><b>Alle Paare gefunden</b> mit ' + errors + ' Fehler' + (errors === 1 ? '' : 'n') + '. +5 XP<div class="row" style="margin-top:10px"><button class="btn" type="button" id="magain">Neue Runde</button></div></div>'; st.querySelector('#magain').onclick = again; }
     } else { errors++; [sel, b].forEach(x => { x.classList.remove('shake'); void x.offsetWidth; x.classList.add('shake'); }); sel.classList.remove('sel'); sel = null; }
   });
@@ -628,20 +630,23 @@ function flashRun(st, cards) {
 
 /* Nomen-Verb-Verbindungen */
 const nvvFull = x => x[1].replace(/\s*\(.*\)$/, '') + ' ' + x[2];
+/* B2: alle 30 Verbindungen pro Runde, B1 und „Alle“: 10 */
+const nvvCount = (lv, list) => lv === 'B2' ? list.length : Math.min(10, list.length);
+const nvvInfo = x => '<b>' + esc(nvvFull(x)) + '</b><br><span class="lbl">Bedeutung:</span> ' + esc(x[4]) + '<br><span class="lbl">Beispiel:</span> <i>' + esc(x[5]) + '</i>';
 function renderNVV() {
   const lv = view.nvvL || 'B1', mode = view.nvvM || 'quiz', list = T.nvv.filter(x => lv === 'Alle' || x[0] === lv);
   $('#app').innerHTML = band('#training', 'Training', 'Nomen-Verb-Verbindungen', 'Feste Verbindungen aus Nomen und Verb: Im Beruf und in der Prüfung klingen sie besonders professionell.') +
     '<section class="wrap">' + coach('think', 'Lernen Sie immer die ganze Verbindung: nicht nur „Entscheidung“, sondern „eine Entscheidung <b>treffen</b>“.') +
     '<div class="panel"><div class="hubbar"><span class="lbl">Niveau</span>' + seg('Niveau', [['B1','B1'],['B2','B2'],['Alle','Alle']], lv) + '</div>' +
-    modePick([['quiz','Welches Verb?','10 Fragen','var(--terra)','?'],['match','Zuordnen','Verbindung und Bedeutung','#7a4fc4','≡'],['flash','Karteikarten','Lernen und wiederholen','var(--blue)','↺'],['list','Liste','Alle ' + list.length + ' auf einen Blick','#18864b','☰']], mode) +
+    modePick([['quiz','Welches Verb?',nvvCount(lv, list) + ' Fragen','var(--terra)','?'],['match','Zuordnen','Verbindung und Bedeutung','#7a4fc4','≡'],['flash','Karteikarten','Lernen und wiederholen','var(--blue)','↺'],['list','Liste','Alle ' + list.length + ' auf einen Blick','#18864b','☰']], mode) +
     '<div class="stage" id="stage"></div></div></section>';
   $$('[data-seg]').forEach(b => b.onclick = () => { view.nvvL = b.dataset.seg; renderNVV(); });
   $$('[data-mode]').forEach(b => b.onclick = () => { view.nvvM = b.dataset.mode; renderNVV(); });
   const st = $('#stage');
   if (mode === 'quiz') {
-    const qs = shuffle(list).slice(0, 10).map(x => ({q: x[1] + ' ___', o: [x[2]].concat(x[3]), info: nvvFull(x) + ' = ' + x[4] + '\nBeispiel: ' + x[5], say: x[5]}));
-    quizRun(st, qs, {again: renderNVV, onEnd: s => { if (lv === 'Alle') return undefined; const t = tr(); if (s > t.nvv[lv]) { addXP((s - t.nvv[lv]) * 2); t.nvv[lv] = s; save(); } if (s >= 8) toast('clap', 'Stark!', s + ' von 10 richtig'); return t.nvv[lv]; }});
-  } else if (mode === 'match') matchRun(st, shuffle(list).slice(0, 6).map(x => [nvvFull(x), x[4]]), renderNVV);
+    const qs = shuffle(list).slice(0, nvvCount(lv, list)).map(x => ({q: x[1] + ' ___', o: [x[2]].concat(x[3]), info: nvvFull(x), infoHtml: nvvInfo(x), say: x[5]}));
+    quizRun(st, qs, {again: renderNVV, onEnd: s => { if (lv === 'Alle') return undefined; const t = tr(); if (s > t.nvv[lv]) { addXP((s - t.nvv[lv]) * 2); t.nvv[lv] = s; save(); } if (s >= qs.length * .8) toast('clap', 'Stark!', s + ' von ' + qs.length + ' richtig'); return t.nvv[lv]; }});
+  } else if (mode === 'match') { const six = shuffle(list).slice(0, 6); matchRun(st, six.map(x => [nvvFull(x), x[4]]), renderNVV, six.map(nvvInfo)); }
   else if (mode === 'flash') flashRun(st, list.map(x => ({front: x[1] + ' …?', back: '<b>' + esc(nvvFull(x)) + '</b><small>= ' + esc(x[4]) + '</small><small><i>' + esc(x[5]) + '</i></small>', say: nvvFull(x) + '. ' + x[5]})));
   else st.innerHTML = '<div class="tlist">' + list.map(x => '<div class="trow"><span class="lvl">' + x[0] + '</span><div><b>' + esc(x[1]) + ' ' + esc(x[2]) + '</b><div class="note">= ' + esc(x[4]) + ' · ' + esc(x[5]) + '</div></div></div>').join('') + '</div>';
   syncTTS();
@@ -885,7 +890,7 @@ function encodeProgress() {
     put((g.saetze || []).reduce((m, i) => m | (1 << i), 0) & 7, 3);
   }
   'abcdef'.split('').forEach(id => put(P.cafe[id] ? 1 : 0, 1));
-  const t = tr(); put(Math.min(t.nvv.B1, 10), 4); put(Math.min(t.nvv.B2, 10), 4);
+  const t = tr(); put(Math.min(t.nvv.B1, 10), 4); put(Math.min(15, Math.round(t.nvv.B2 / 2)), 4);
   for (let k = 0; k < 16; k++) ['b1', 'b2'].forEach(l => put(T.ws[k] && t.ws[T.ws[k].id + '-' + l] ? 1 : 0, 1));
   ['b1', 'b2'].forEach(l => { for (let k = 0; k < 16; k++) put(prDone(l, k) ? 1 : 0, 1); });
   while (bits.length % 8) bits.push(0);
@@ -914,7 +919,7 @@ function decodeProgress(code) {
   'abcdef'.split('').forEach(id => { if (get(1)) R.cafe[id] = true; });
   R.tr = {nvv:{B1:0, B2:0}, ws:{}, pr:{b1:{}, b2:{}}};
   if (ver === 2) {
-    R.tr.nvv.B1 = Math.min(get(4), 10); R.tr.nvv.B2 = Math.min(get(4), 10);
+    R.tr.nvv.B1 = Math.min(get(4), 10); R.tr.nvv.B2 = Math.min(get(4) * 2, 30);
     for (let k = 0; k < 16; k++) ['b1', 'b2'].forEach(l => { if (get(1) && T.ws[k]) R.tr.ws[T.ws[k].id + '-' + l] = true; });
     ['b1', 'b2'].forEach(l => { for (let k = 0; k < 16; k++) if (get(1)) R.tr.pr[l][k] = true; });
   }
