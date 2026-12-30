@@ -99,8 +99,8 @@ button,select{font:inherit;color:inherit;cursor:pointer}
 .band .themen{color:#cfdaf3;margin:0 0 12px;font-size:15px}
 .gchips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px}
 .gchip{font-size:13px;padding:4px 10px;border-radius:999px;background:#ffffff1c}
-.tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
-.tab{min-height:48px;padding:6px 2px;border:0;border-radius:14px 14px 0 0;background:#ffffff14;color:#dfe6f7;font-weight:700;font-size:14px;line-height:1.15;hyphens:manual}
+.tabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:3px}
+.tab{min-height:48px;padding:6px 2px;border:0;border-radius:14px 14px 0 0;background:#ffffff14;color:#dfe6f7;font-weight:700;font-size:13px;line-height:1.15;hyphens:manual}
 .tab[aria-selected=true]{background:var(--bg);color:var(--ink)}
 .tab .tick{color:var(--ok)}
 @media(min-width:700px){.band{padding-top:22px}.band h1{font-size:42px}.tabs{display:flex}.tab{padding:10px 20px;font-size:16px;white-space:nowrap}}
@@ -331,3 +331,26 @@ body.fsq-open{overflow:hidden}
 .minfo .mi{margin:0;animation:mipop .25s ease-out}
 @keyframes mipop{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
 #tinfo .lbl,.minfo .lbl{font-weight:700}
+
+/* Wortschatzliste */
+.wtools{justify-content:space-between;margin-bottom:12px}
+.wlist{display:grid;gap:12px}
+@media(min-width:760px){.wlist{grid-template-columns:1fr 1fr}}
+.wcard{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px;display:flex;flex-direction:column;gap:6px}
+.whead{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px}
+.ww{margin:0;font-size:20px}
+.wf{font-size:14px;opacity:.75}
+.wbody p{margin:4px 0}
+.wrow{margin-top:auto}
+.wopen{display:none}
+.wlist.learn .wbody{display:none}
+.wlist.learn .wcard.open .wbody{display:block}
+.wlist.learn .wopen{display:inline-flex}
+@media print{
+  header.top,footer,#toast,.tabs,.coach,.wtools,.wrow,.back,.gchips{display:none!important}
+  body,main{background:#fff!important;color:#000!important}
+  .band{background:none!important;padding:0!important}.band h1,.band .themen{color:#000!important}
+  .wlist{grid-template-columns:1fr 1fr;gap:8px}.wlist .wbody{display:block!important}
+  .wcard{break-inside:avoid;border:1px solid #888;background:#fff;color:#000;padding:8px 10px}
+  .ww{font-size:15px}.wbody p,.wf{font-size:12px}
+}

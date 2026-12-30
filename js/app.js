@@ -179,20 +179,20 @@ function renderStart() {
 }
 
 /* ---------- Kapitel ---------- */
-const TABS = [['lesen','Lesen'],['interview','Interview'],['rolle','Rollen\u00adspiel'],['spiele','Spiele']];
+const TABS = [['lesen','Lesen'],['wortschatz','Wort\u00adschatz'],['interview','Inter\u00adview'],['rolle','Rollen\u00adspiel'],['spiele','Spiele']];
 const view = {ch:null, tab:'lesen'};
 const coach = (img, html) => '<div class="coach"><img src="img/mona-' + img + '.webp?v=2" alt=""><div class="say">' + html + '</div></div>';
 const coachScene = (img, alt, html) => '<div class="coach"><img class="sc frame" src="img/scene-' + img + '.webp?v=2" alt="' + alt + '"><div class="say">' + html + '</div></div>';
 
 function renderChapter(n) {
   const c = C.chapters.find(x => x.n === n); if (!c) return renderStart();
-  const s = chp(n), tick = {lesen: s.lesen >= 3, interview: s.interview, rolle: s.rolle, spiele: false};
+  const s = chp(n), tick = {lesen: s.lesen >= 3, wortschatz: false, interview: s.interview, rolle: s.rolle, spiele: false};
   $('#app').innerHTML = '<section class="band"><div class="wrap"><a class="back" href="#start">← Alle Missionen</a><h1>' + n + ' · ' + esc(c.title) + '</h1><p class="themen">' + esc(c.themen) + '</p>' +
     '<div class="gchips">' + c.grammatik.map(g => '<span class="gchip">' + esc(g) + '</span>').join('') + '</div>' +
     '<div class="tabs" role="tablist">' + TABS.map(t => '<button class="tab" role="tab" type="button" data-tab="' + t[0] + '" aria-selected="' + (view.tab === t[0]) + '">' + t[1] + (tick[t[0]] ? ' <span class="tick">✓</span>' : '') + '</button>').join('') + '</div></div></section>' +
     '<section class="wrap" id="tabbody"></section>';
   $$('.tab').forEach(b => b.onclick = () => { view.tab = b.dataset.tab; if (window.speechSynthesis) speechSynthesis.cancel(); renderChapter(n); });
-  ({lesen: tabLesen, interview: tabInterview, rolle: tabRolle, spiele: tabSpiele})[view.tab](c);
+  ({lesen: tabLesen, wortschatz: tabWortschatz, interview: tabInterview, rolle: tabRolle, spiele: tabSpiele})[view.tab](c);
   syncTTS();
 }
 
@@ -279,6 +279,23 @@ function tabRolle(c) {
     '<div class="row stretch" style="margin-top:12px"><button class="btn" type="button" id="rdone">' + (s.rolle ? 'Rollenspiel geschafft ✓' : 'Wir haben das Rollenspiel geschafft') + '</button></div></div>';
   bindTimers($('#tabbody'));
   $('#rdone').onclick = () => { if (markDone(c.n, 'rolle')) { addXP(50); toast('clap', 'Rollenspiel geschafft!', '+50 XP'); renderChapter(c.n); } };
+}
+
+/* Wortschatzliste pro Kapitel: Wort, Form, Bedeutung, Synonym, Beispielsatz */
+const wsSay = e => e[0].replace(/\s*\/\s*/g, ' oder ').replace(/[()]/g, '') + '. ' + e[4];
+function tabWortschatz(c) {
+  const list = (window.WLIST || {})[c.n] || [], learn = view.wsMode === 'lernen';
+  const card = (e, i) => '<article class="wcard" id="wc' + i + '"><div class="whead"><h3 class="ww">' + esc(e[0]) + '</h3><span class="wf">' + esc(e[1]) + '</span></div>' +
+    '<div class="wbody"><p><span class="lbl">Bedeutung:</span> ' + esc(e[2]) + '</p><p><span class="lbl">Synonym:</span> ' + esc(e[3]) + '</p><p><span class="lbl">Beispiel:</span> <i>' + esc(e[4]) + '</i></p></div>' +
+    '<div class="row wrow"><button class="btn soft wopen" type="button" data-wo="' + i + '">Aufdecken</button>' + sayBtn('data-ws="' + i + '"') + '</div></article>';
+  $('#tabbody').innerHTML = coach('point', 'Die ' + list.length + ' wichtigsten neuen Wörter aus Kapitel ' + c.n + ' – einfach erklärt, mit Synonym und Beispielsatz. Im <strong>Lernmodus</strong> sind die Erklärungen verdeckt: Erklären Sie das Wort zuerst selbst, dann decken Sie auf.') +
+    '<div class="row wtools"><div class="seg" role="group" aria-label="Ansicht"><button type="button" data-wm="liste" aria-pressed="' + !learn + '">Liste</button><button type="button" data-wm="lernen" aria-pressed="' + learn + '">Lernmodus</button></div>' +
+    '<button class="btn soft" type="button" id="wprint">Liste drucken</button></div>' +
+    '<div class="wlist' + (learn ? ' learn' : '') + '">' + list.map(card).join('') + '</div>';
+  $$('[data-wm]').forEach(b => b.onclick = () => { view.wsMode = b.dataset.wm; tabWortschatz(c); syncTTS(); });
+  $$('[data-wo]').forEach(b => b.onclick = () => { const a = $('#wc' + b.dataset.wo); a.classList.toggle('open'); b.textContent = a.classList.contains('open') ? 'Verdecken' : 'Aufdecken'; });
+  $$('[data-ws]').forEach(b => b.onclick = () => speak(wsSay(list[+b.dataset.ws]), b));
+  $('#wprint').onclick = () => { $$('.wcard').forEach(a => a.classList.add('open')); window.print(); };
 }
 
 function tabSpiele(c) {
